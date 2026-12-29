@@ -8,6 +8,7 @@ const ALLOWED_EXTENSIONS: Record<string, string> = {
   ".webp": "image/webp",
   ".gif": "image/gif",
   ".svg": "image/svg+xml",
+  ".glb": "model/gltf-binary",
 };
 
 export function getLocalMediaRoot(): string {
@@ -65,4 +66,16 @@ export function readLocalMediaFile(relativeKey: string): {
     buffer: fs.readFileSync(resolved.fullPath),
     mimeType: resolved.mimeType,
   };
+}
+
+export function deleteLocalMediaFile(relativeKey: string): boolean {
+  const segments = relativeKey.replace(/^\/+/, "").split("/").filter(Boolean);
+  const resolved = resolveSafeMediaPath(segments);
+  if (!resolved || !fs.existsSync(resolved.fullPath)) return false;
+  try {
+    fs.unlinkSync(resolved.fullPath);
+    return true;
+  } catch {
+    return false;
+  }
 }

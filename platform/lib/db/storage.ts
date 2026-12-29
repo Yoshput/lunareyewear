@@ -15,6 +15,8 @@ const NO_CACHE_COLLECTIONS = new Set([
   "users",
   "catalog_photo_records",
   "antrian_bookings",
+  "tryon_3d_models",
+  "tryon_calibration_feedback",
 ]);
 
 export function invalidateStoreCache(collectionName?: string) {

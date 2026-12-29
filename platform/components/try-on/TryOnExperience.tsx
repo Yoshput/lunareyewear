@@ -114,7 +114,7 @@ export default function TryOnExperience({catalog = []}: {catalog?: LibraryFrame[
   const [selectedIndex, setSelectedIndex] = useState(initialIndex);
   const requestedFrameParam = searchParams?.get("frame");
   const initialPremiumFrame = findPremiumFrame(requestedFrameParam);
-  const [valuttonOpen, setValuttonOpen] = useState(!requestedFrameParam || Boolean(initialPremiumFrame) || isForgeFrame(requestedFrameParam) || catalog.some(item => item.id === requestedFrameParam));
+  const [valuttonOpen, setValuttonOpen] = useState(!requestedFrameParam || Boolean(initialPremiumFrame) || isForgeFrame(requestedFrameParam) || /^local-[0-9a-f]{64}$/i.test(requestedFrameParam) || catalog.some(item => item.id === requestedFrameParam));
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
   // Manual Adjustment States (Size, X/Y Position, Rotation)
@@ -430,7 +430,7 @@ export default function TryOnExperience({catalog = []}: {catalog?: LibraryFrame[
   useEffect(() => {
     const requestedFrame = searchParams?.get("frame");
     if (!requestedFrame) return;
-    if (findPremiumFrame(requestedFrame) || isForgeFrame(requestedFrame) || catalog.some(item => item.id === requestedFrame)) {
+    if (findPremiumFrame(requestedFrame) || isForgeFrame(requestedFrame) || /^local-[0-9a-f]{64}$/i.test(requestedFrame) || catalog.some(item => item.id === requestedFrame)) {
       setValuttonOpen(true);
       return;
     }

@@ -7,6 +7,13 @@ export type LibraryFrame = {
   thumbnail?: string;
   version: number;
   ratio: number;
+  shape?: "Aviator" | "Cat-Eye" | "Round" | "Square" | "Rectangle" | "Geometric" | "WebAR";
+  series?: string;
+  offsetY?: number;
+  offsetZ?: number;
+  rotationDeg?: number;
+  isTinted?: boolean;
+  slug?: string;
 };
 
 export function inspectWebAR(bytes: Uint8Array) {

@@ -25,6 +25,7 @@ import {
   Layers,
   Sliders,
   MessageSquare,
+  Box,
 } from "lucide-react";
 import { usePublicUrl } from "@/lib/publicUrl";
 
@@ -188,6 +189,12 @@ export default function AdminSidebar({
           href: "/admin/photobooth-tryon",
           icon: Camera,
           tourId: "sidebar-photobooth-tryon",
+        },
+        {
+          name: "Model 3D Try-On",
+          href: "/admin/tryon-3d",
+          icon: Box,
+          tourId: "sidebar-tryon-3d",
         },
       ],
     },

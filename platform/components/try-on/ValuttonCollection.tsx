@@ -35,6 +35,10 @@ interface CollectionItem {
   thumbnail: string;
   model3DSrc: string;
   fitWidthRatio: number;
+  offsetY?: number;
+  offsetZ?: number;
+  rotationDeg?: number;
+  isTinted?: boolean;
   slug?: string;
   valutton?: ValuttonFrame;
   glbSrc?: string;
@@ -113,10 +117,22 @@ const ALL_ITEMS: CollectionItem[] = [...FORGE3D_ITEMS, ...PREMIUM_ITEMS];
 
 function libraryItem(entry: LibraryFrame): CollectionItem {
   const local = entry.id.startsWith("local-");
+  const series = entry.series || `Forge3D V${entry.version}`;
   return {
-    id: entry.id, shape: "WebAR", kind: "glb", thumbnail: entry.thumbnail || "",
-    labelLight: entry.name, metaText: entry.name + " · Forge3D V" + entry.version + (local ? " · Lokal" : ""),
-    model3DSrc: entry.url, glbSrc: entry.url, fitWidthRatio: entry.ratio,
+    id: entry.id,
+    shape: entry.shape || "WebAR",
+    kind: "glb",
+    thumbnail: entry.thumbnail || "",
+    labelLight: `${entry.name} · ${series}`,
+    metaText: `${entry.name} · ${series}${local ? " · Lokal" : " · Model 3D"}`,
+    model3DSrc: entry.url,
+    glbSrc: entry.url,
+    fitWidthRatio: entry.ratio,
+    offsetY: entry.offsetY ?? 0,
+    offsetZ: entry.offsetZ ?? 0,
+    rotationDeg: entry.rotationDeg ?? 0,
+    isTinted: entry.isTinted ?? false,
+    slug: entry.slug,
   };
 }
 
@@ -177,8 +193,8 @@ export default function ValuttonCollection({
   const all = useMemo(() => [...local.items.map(libraryItem), ...published], [local.items, published]);
   const resolvedInitial = useMemo(() => {
     const id = findPremiumFrame(initialFrameId)?.valuttonId ?? initialFrameId;
-    return published.find((item) => item.id === id) ?? published[0];
-  }, [initialFrameId, published]);
+    return all.find((item) => item.id === id) ?? all[0];
+  }, [initialFrameId, all]);
 
   const [selected, setSelected] = useState<CollectionItem>(resolvedInitial);
   const [selectedShape, setSelectedShape] =
@@ -228,6 +244,21 @@ export default function ValuttonCollection({
     link.download = `lunar-${selected.shape.toLowerCase()}-try-on.jpg`;
     link.click();
     setNotice("Foto berhasil disimpan.");
+    // Send anonymous numeric slider adjustment (zero images, zero PII) for CMS calibration insight
+    if (
+      !selected.id.startsWith("local-") &&
+      (Math.abs(scale - 1) >= 0.005 || Math.abs(offset) >= 1)
+    ) {
+      void fetch("/api/tryon/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          modelId: selected.id,
+          scale,
+          offsetY: offset,
+        }),
+      }).catch(() => {});
+    }
   };
   const toggleFullscreen = async () => {
     try {
@@ -272,13 +303,16 @@ export default function ValuttonCollection({
               onModelStatus={setModelStatus}
               renderMode="3d"
               fitWidthRatio={selected.fitWidthRatio}
+              isTinted={selected.isTinted ?? false}
+              pivotOffset={{ x: 0, y: 0, z: selected.offsetZ ?? 0 }}
+              rotationOffsetDeg={{ x: 0, y: 0, z: selected.rotationDeg ?? 0 }}
               ipdScaleRef={1}
               numFaces={1}
               beautyMode={false}
               scanIntro={false}
               showFaceGuide={false}
               manualScale={scale}
-              manualOffsetY={offset}
+              manualOffsetY={(selected.offsetY ?? 0) + offset}
               onCameraFailure={setFailed}
               onFaceCountChange={(n) => setDetected(n > 0)}
               className="h-full w-full"
