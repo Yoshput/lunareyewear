@@ -20,7 +20,7 @@ import {
   Visit,
   Footer,
 } from "../components/Sections";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import "./quiet.css";
 export default function QuietAtelier(a: Actions) {
   const { tr, language } = useLanguage();
@@ -74,10 +74,13 @@ export default function QuietAtelier(a: Actions) {
           </div>
           <div className="hero-bottom">
             <HeroLinks {...a} />
-            <a href={isLab ? "#collections" : "#sky-gallery"} className="scroll-link">
-              {tr("A new way to see ")}
-              <ArrowDown size={16} />
-            </a>
+            {isLab && (
+            <div className="hero-bottom-scroll">
+              <a href="#collections" className="scroll-link">
+                {tr("A new way to see ")}
+              </a>
+            </div>
+          )}
           </div>
         </section>
         <div className="brand-strip">
@@ -97,7 +100,6 @@ export default function QuietAtelier(a: Actions) {
             <SkyGallery />
             <PromoHub />
             <MembershipSection />
-            <ExperienceLinks />
           </>
         )}
         <Story />

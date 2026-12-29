@@ -1299,7 +1299,7 @@ button:disabled {
   perspective: 1400px;
   user-select: none;
   touch-action: pan-y;
-  cursor: grab;
+  cursor: default;
 }
 .hero-exhibition.is-dragging {
   cursor: grabbing;
@@ -1373,14 +1373,22 @@ button:disabled {
   pointer-events: none;
   will-change: transform, opacity;
 }
+.hero-exhibition,
 .hero-3d-stage {
-  min-height: clamp(300px, 37vw, 415px);
+  min-height: clamp(290px, 36vw, 410px);
+  max-height: 100%;
+  overflow: hidden;
 }
 .hero-3d-canvas {
   position: relative;
   z-index: 2;
   width: 100%;
-  height: clamp(295px, 36vw, 405px);
+  height: clamp(285px, 35vw, 400px);
+  cursor: grab;
+  touch-action: pan-y;
+}
+.hero-3d-stage.is-dragging .hero-3d-canvas {
+  cursor: grabbing;
 }
 .hero-3d-canvas canvas {
   display: block;
@@ -1400,9 +1408,69 @@ button:disabled {
   pointer-events: none;
 }
 .hero-exhibition .exhibition-caption {
-  bottom: 18px;
+  bottom: 10px;
   right: clamp(10px, 2.5vw, 36px);
-  z-index: 120;
+  z-index: 10;
+  background: rgba(247, 249, 252, 0.85);
+  backdrop-filter: blur(8px);
+  padding: 6px 10px 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(220, 228, 238, 0.8);
+}
+.promo-card-media-poster {
+  aspect-ratio: 3 / 4;
+  background: #f4f7fb;
+  overflow: hidden;
+}
+.promo-card-media-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+.store-hours-poster {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 16px;
+  border: 1px solid #dce4ee;
+  background: #f7f9fc;
+  color: #0b1b35;
+  text-decoration: none;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.store-hours-poster:hover {
+  border-color: #1769ff;
+  transform: translateY(-2px);
+}
+.store-hours-poster img {
+  width: 68px;
+  height: 90px;
+  border-radius: 10px;
+  object-fit: cover;
+  object-position: top;
+  flex-shrink: 0;
+}
+.store-hours-poster strong {
+  display: block;
+  font-family: "Inter", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+}
+.store-hours-poster span {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: #526175;
+}
+.store-hours-poster small {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #1769ff;
 }
 @media (max-width: 768px) {
   .hero-exhibition,
@@ -1625,7 +1693,7 @@ button:disabled {
 }
 .promo-card-media,
 .promo-card-empty {
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 3 / 4;
   background: #f4f7fb;
   display: grid;
   place-items: center;
@@ -1635,6 +1703,7 @@ button:disabled {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: top center;
 }
 .promo-card-empty span {
   font-family: "Inter", sans-serif;

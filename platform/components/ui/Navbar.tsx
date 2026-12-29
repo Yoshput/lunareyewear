@@ -16,6 +16,7 @@ import {
 const TRAILING_ITEMS = [
   { label: "Virtual try-on", href: "/try-on", external: false },
   { label: "Photobooth", href: "/photobooth", external: false },
+  { label: "Home Service", href: "/home-service", external: false },
   { label: "Sponsor", href: "/sponsor", external: false },
   { label: "FAQ", href: "/#faq", external: true },
   { label: "Kunjungi kami", href: "/#visit", external: true },

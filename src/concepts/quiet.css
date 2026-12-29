@@ -50,6 +50,8 @@
   height: clamp(290px, 44svh, 460px);
   display: grid;
   place-items: center;
+  overflow: hidden;
+  z-index: 1;
 }
 .quiet-visual > .product-image {
   width: 80%;
@@ -95,6 +97,20 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  position: relative;
+  z-index: 30;
+  pointer-events: auto;
+}
+.hero-bottom .hero-links {
+  position: relative;
+  z-index: 31;
+  pointer-events: auto;
+}
+.hero-bottom .button {
+  position: relative;
+  z-index: 32;
+  cursor: pointer;
+  pointer-events: auto;
 }
 .quiet .collections {
   padding-top: 65px;

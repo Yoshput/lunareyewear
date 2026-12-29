@@ -79,11 +79,19 @@ function serveCompressedDist(distRoot) {
 }
 
 let platformReady = EXTERNAL_PLATFORM;
+let platformSpawned = EXTERNAL_PLATFORM;
+let platformExitCode = null;
+let platformLastError = null;
+let platformRestarts = 0;
+let shuttingDown = false;
+const bootStartedAt = Date.now();
+const MAX_PLATFORM_RESTARTS = 3;
 
 function startPlatformServer() {
   const nextBin = path.resolve("platform/node_modules/next/dist/bin/next");
   const buildIdPath = path.resolve("platform/.next/BUILD_ID");
   if (!fs.existsSync(nextBin) || !fs.existsSync(buildIdPath)) {
+    platformLastError = `missing_artifacts(nextBin=${fs.existsSync(nextBin)},buildId=${fs.existsSync(buildIdPath)})`;
     console.error(
       `[lunar-platform] Missing platform build or dependencies. nextBin=${fs.existsSync(nextBin)} buildId=${fs.existsSync(buildIdPath)}`,
     );
@@ -109,6 +117,8 @@ function startPlatformServer() {
   console.log(
     `[lunar-platform] Starting Next.js on http://${PLATFORM_HOST}:${PLATFORM_PORT} ...`,
   );
+  platformSpawned = true;
+  platformExitCode = null;
   const child = spawn(
     process.execPath,
     [nextBin, "start", "--hostname", PLATFORM_HOST, "--port", String(PLATFORM_PORT)],
@@ -120,44 +130,78 @@ function startPlatformServer() {
   );
   child.on("error", (err) => {
     platformReady = false;
+    platformLastError = `spawn_error:${err.message}`;
     console.error("[lunar-platform] Failed to spawn Next.js:", err.message);
   });
   child.on("exit", (code, signal) => {
     platformReady = false;
+    platformExitCode = code;
+    platformLastError = `exit:code=${code},signal=${signal}`;
     console.error(`[lunar-platform] exited with code=${code} signal=${signal}`);
+    if (!shuttingDown && !EXTERNAL_PLATFORM && platformRestarts < MAX_PLATFORM_RESTARTS) {
+      platformRestarts += 1;
+      console.log(`[lunar-platform] Restarting (attempt ${platformRestarts}/${MAX_PLATFORM_RESTARTS})...`);
+      setTimeout(() => {
+        if (!shuttingDown) {
+          startPlatformServer();
+        }
+      }, 2000);
+    }
   });
   return child;
 }
 
-async function waitForPlatform(timeoutMs = 45000) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const ok = await new Promise((resolve) => {
-      const req = http.get(
-        { host: PLATFORM_HOST, port: PLATFORM_PORT, path: "/api/admin/content", timeout: 1500 },
-        (res) => {
-          res.resume();
-          resolve(res.statusCode && res.statusCode < 500);
-        },
-      );
-      req.on("error", () => resolve(false));
-      req.on("timeout", () => {
-        req.destroy();
-        resolve(false);
-      });
+function probePlatformOnce() {
+  return new Promise((resolve) => {
+    const req = http.get(
+      { host: PLATFORM_HOST, port: PLATFORM_PORT, path: "/robots.txt", timeout: 2000 },
+      (res) => {
+        res.resume();
+        resolve(Boolean(res.statusCode && res.statusCode < 500));
+      },
+    );
+    req.on("error", () => resolve(false));
+    req.on("timeout", () => {
+      req.destroy();
+      resolve(false);
     });
+  });
+}
+
+async function monitorPlatformReadiness() {
+  while (!shuttingDown) {
+    const ok = await probePlatformOnce();
     if (ok) {
+      if (!platformReady) {
+        platformReady = true;
+        platformLastError = null;
+        console.log(`[lunar-platform] Ready on http://${PLATFORM_HOST}:${PLATFORM_PORT}`);
+      }
+      await new Promise((r) => setTimeout(r, 8000));
+    } else {
+      platformReady = false;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+}
+
+async function waitBrieflyForPlatform(maxMs = 15000) {
+  if (platformReady) return true;
+  const deadline = Date.now() + maxMs;
+  while (Date.now() < deadline && !shuttingDown) {
+    if (await probePlatformOnce()) {
       platformReady = true;
-      console.log(`[lunar-platform] Ready on http://${PLATFORM_HOST}:${PLATFORM_PORT}`);
       return true;
     }
-    await new Promise((r) => setTimeout(r, 400));
+    await new Promise((r) => setTimeout(r, 350));
   }
-  console.error(`[lunar-platform] Still not ready after ${timeoutMs}ms on port ${PLATFORM_PORT}`);
   return false;
 }
 
-function proxyToPlatform(req, res) {
+async function proxyToPlatform(req, res) {
+  if (!platformReady) {
+    await waitBrieflyForPlatform(15000);
+  }
   const headers = {
     ...req.headers,
     host: req.headers.host || `localhost:${PORT}`,
@@ -206,9 +250,7 @@ async function main() {
   let platformChild = null;
   if (!EXTERNAL_PLATFORM) {
     platformChild = startPlatformServer();
-    if (platformChild) {
-      void waitForPlatform();
-    }
+    void monitorPlatformReadiness();
   }
 
 const BASE_CSP = [
@@ -313,7 +355,14 @@ function allowApiRequest(req) {
       ok: true,
       port: PORT,
       platformReady,
+      platformSpawned,
+      platformExitCode,
+      platformRestarts,
+      platformLastError,
+      nextBinExists: fs.existsSync(path.resolve("platform/node_modules/next/dist/bin/next")),
+      nextBuildIdExists: fs.existsSync(path.resolve("platform/.next/BUILD_ID")),
       distReady: fs.existsSync(path.join(distRoot, "index.html")),
+      uptimeSec: Math.round((Date.now() - bootStartedAt) / 1000),
     });
   });
 
@@ -385,6 +434,7 @@ function allowApiRequest(req) {
   });
 
   const shutdown = () => {
+    shuttingDown = true;
     server.close();
     if (platformChild && !platformChild.killed) {
       platformChild.kill();

@@ -11,7 +11,8 @@ interface GlbFrameItem {
   shapeId: string;
   shapeEn: string;
   material: string;
-  url: string;
+  url?: string;
+  procedural?: "cat-eye";
   href: string;
   /** Optional extra yaw in radians if model exported sideways/backwards */
   baseYaw?: number;
@@ -37,12 +38,12 @@ const GLB_FRAMES: GlbFrameItem[] = [
     href: "/katalog",
   },
   {
-    id: "metal-round",
-    name: "Lunar Round Metal",
-    shapeId: "Round Metal",
-    shapeEn: "Round Metal",
-    material: "3D Model · Brushed metal",
-    url: "/glasses/glb/metal_round_glasses.glb",
+    id: "cat-eye-3d",
+    name: "Lunar Cat-Eye",
+    shapeId: "Cat-Eye",
+    shapeEn: "Cat-Eye",
+    material: "3D Model · Winged acetate",
+    procedural: "cat-eye",
     href: "/katalog",
   },
   {
@@ -64,6 +65,112 @@ const GLB_FRAMES: GlbFrameItem[] = [
     href: "/katalog",
   },
 ];
+
+function buildCatEye3DModel(): THREE.Group {
+  const root = new THREE.Group();
+
+  const acetateMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color("#131d2e"),
+    roughness: 0.16,
+    metalness: 0.08,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.08,
+    envMapIntensity: 1.35,
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color("#d4af6a"),
+    roughness: 0.22,
+    metalness: 0.9,
+    envMapIntensity: 1.4,
+  });
+  const lensMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color("#cfe0ff"),
+    roughness: 0.04,
+    metalness: 0.12,
+    transparent: true,
+    opacity: 0.2,
+    depthWrite: false,
+    envMapIntensity: 1.5,
+  });
+
+  const makeRim = (side: 1 | -1) => {
+    const outer = new THREE.Shape();
+    outer.moveTo(side * 0.16, 0.16);
+    outer.bezierCurveTo(side * 0.36, 0.26, side * 0.78, 0.31, side * 1.18, 0.43);
+    outer.bezierCurveTo(side * 1.32, 0.47, side * 1.34, 0.34, side * 1.24, 0.18);
+    outer.bezierCurveTo(side * 1.18, -0.02, side * 1.07, -0.34, side * 0.78, -0.44);
+    outer.bezierCurveTo(side * 0.45, -0.52, side * 0.24, -0.34, side * 0.18, -0.1);
+    outer.bezierCurveTo(side * 0.15, 0.02, side * 0.13, 0.12, side * 0.16, 0.16);
+
+    const hole = new THREE.Path();
+    hole.moveTo(side * 0.28, 0.09);
+    hole.bezierCurveTo(side * 0.44, 0.18, side * 0.78, 0.22, side * 1.04, 0.25);
+    hole.bezierCurveTo(side * 1.1, 0.12, side * 1.02, -0.22, side * 0.76, -0.33);
+    hole.bezierCurveTo(side * 0.48, -0.41, side * 0.32, -0.25, side * 0.28, -0.05);
+    hole.lineTo(side * 0.28, 0.09);
+    outer.holes.push(hole);
+
+    const geo = new THREE.ExtrudeGeometry(outer, {
+      depth: 0.09,
+      bevelEnabled: true,
+      bevelThickness: 0.026,
+      bevelSize: 0.022,
+      bevelSegments: 4,
+      curveSegments: 24,
+    });
+    geo.translate(0, 0, -0.045);
+    const rimMesh = new THREE.Mesh(geo, acetateMat);
+
+    // Clear anti-reflective lens fitted into the inner aperture
+    const lensShape = new THREE.Shape();
+    lensShape.moveTo(side * 0.28, 0.09);
+    lensShape.bezierCurveTo(side * 0.44, 0.18, side * 0.78, 0.22, side * 1.04, 0.25);
+    lensShape.bezierCurveTo(side * 1.1, 0.12, side * 1.02, -0.22, side * 0.76, -0.33);
+    lensShape.bezierCurveTo(side * 0.48, -0.41, side * 0.32, -0.25, side * 0.28, -0.05);
+    const lensGeo = new THREE.ShapeGeometry(lensShape, 24);
+    lensGeo.translate(0, 0, 0.012);
+    const lensMesh = new THREE.Mesh(lensGeo, lensMat);
+
+    // Signature gold corner rivets (double pin on winged corner)
+    const pinGeo = new THREE.BoxGeometry(0.085, 0.024, 0.025);
+    const pinTop = new THREE.Mesh(pinGeo, goldMat);
+    pinTop.position.set(side * 1.16, 0.31, 0.068);
+    pinTop.rotation.z = side * 0.24;
+
+    // Swept sculpted temple arm
+    const templeCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(side * 1.24, 0.26, -0.05),
+      new THREE.Vector3(side * 1.32, 0.24, -0.58),
+      new THREE.Vector3(side * 1.32, 0.2, -1.25),
+      new THREE.Vector3(side * 1.26, -0.05, -1.78),
+    ]);
+    const templeGeo = new THREE.TubeGeometry(templeCurve, 24, 0.044, 10, false);
+    const templeMesh = new THREE.Mesh(templeGeo, acetateMat);
+
+    // Gold hinge accent
+    const hingeGeo = new THREE.BoxGeometry(0.08, 0.075, 0.09);
+    const hingeMesh = new THREE.Mesh(hingeGeo, goldMat);
+    hingeMesh.position.set(side * 1.22, 0.26, -0.06);
+
+    const sideGroup = new THREE.Group();
+    sideGroup.add(rimMesh, lensMesh, pinTop, templeMesh, hingeMesh);
+    return sideGroup;
+  };
+
+  // Sculpted keyhole nose bridge
+  const bridgeCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.22, 0.08, 0.01),
+    new THREE.Vector3(0, 0.14, 0.03),
+    new THREE.Vector3(0.22, 0.08, 0.01),
+  ]);
+  const bridgeMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(bridgeCurve, 16, 0.052, 12, false),
+    acetateMat,
+  );
+
+  root.add(makeRim(1), makeRim(-1), bridgeMesh);
+  return root;
+}
 
 const TAU = Math.PI * 2;
 const PAUSE_MS = 1200; // calm 1.2s pause at center
@@ -238,6 +345,16 @@ export default function HeroExhibition() {
     // Load lightest GLBs first so the 3D scene appears fast, then heavy PBR models
     const startLoad = (idx: number) => {
       const item = GLB_FRAMES[idx];
+      if (item.procedural === "cat-eye") {
+        const catEye = buildCatEye3DModel();
+        const normalized = normalizeModel(catEye, 3.08, item.baseYaw || 0);
+        slots[idx].modelHolder.add(normalized);
+        slots[idx].loaded = true;
+        loaded += 1;
+        setLoadedCount(loaded);
+        return;
+      }
+      if (!item.url) return;
       loader.load(
         item.url,
         (gltf) => {
@@ -502,10 +619,6 @@ export default function HeroExhibition() {
         dragRef.current.hovered = false;
         handlePointerEnd();
       }}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerEnd}
-      onPointerCancel={handlePointerEnd}
       aria-roledescription="carousel"
       aria-label={
         language === "id"
@@ -515,7 +628,14 @@ export default function HeroExhibition() {
     >
       <div className="exhibition-spotlight" aria-hidden="true" />
 
-      <div ref={mountRef} className="hero-3d-canvas" />
+      <div
+        ref={mountRef}
+        className="hero-3d-canvas"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+      />
 
       {loadedCount === 0 && (
         <div className="hero-3d-loading" aria-live="polite">

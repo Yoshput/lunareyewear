@@ -3,72 +3,111 @@ import { ArrowUpRight, Instagram } from "lucide-react";
 import { useLanguage } from "../i18n/context";
 import { whatsappUrl } from "../business";
 
-type PromoTab = "harian" | "mingguan" | "bulanan" | "spesial";
+type PromoCategory = "harian" | "mingguan" | "bulanan" | "spesial";
 
-interface ApiPromo {
+interface PromoItem {
   id: string;
   slug: string;
   title: string;
-  summary?: string;
   category?: string;
+  summary?: string;
   bannerImage?: string;
-  endDate?: string;
+  badgeText?: string;
+  href?: string;
+  external?: boolean;
 }
 
-const TABS: Array<{ id: PromoTab; label: string; desc: string }> = [
+const TABS: Array<{ id: PromoCategory; label: string; desc: string }> = [
   {
-    id: "harian",
-    label: "Harian",
-    desc: "Penawaran cepat yang diperbarui setiap hari langsung di Instagram @lunareyewear.co.",
-  },
-  {
-    id: "mingguan",
-    label: "Mingguan",
-    desc: "Paket bundling frame & lensa pilihan yang berganti setiap pekan.",
+    id: "spesial",
+    label: "Spesial",
+    desc: "Penawaran spesial aktif Lunar Eyewear dari Instagram @lunareyewear.co.",
   },
   {
     id: "bulanan",
     label: "Bulanan",
-    desc: "Program hemat bulanan untuk pembelian online seluruh Indonesia maupun langsung di toko.",
+    desc: "Promo bulan Desember dan clearance sale akhir tahun.",
   },
   {
-    id: "spesial",
-    label: "Spesial",
-    desc: "Momen terbatas, kolaborasi khusus, dan keuntungan eksklusif member Lunar.",
+    id: "mingguan",
+    label: "Mingguan",
+    desc: "Penawaran tematik mingguan untuk frame dan lensa pilihan.",
+  },
+  {
+    id: "harian",
+    label: "Harian",
+    desc: "Update promo harian terbaru langsung di Instagram resmi kami.",
+  },
+];
+
+const CURATED_IG_PROMOS: PromoItem[] = [
+  {
+    id: "ig-clearance-50",
+    slug: "clearance-sale-desember",
+    title: "Clearance Sale - Diskon 50% Frame + Diskon Lensa",
+    category: "bulanan spesial",
+    summary: "Berlaku 28 - 31 Desember 2026. Syarat dan ketentuan berlaku.",
+    bannerImage: "/images/promos/clearance-sale-50.webp",
+    href: "https://www.instagram.com/p/Dg_m_12uwME/",
+    external: true,
+  },
+  {
+    id: "ig-mahasiswa-30",
+    slug: "promo-mahasiswa-pelajar-30",
+    title: "Promo Spesial Mahasiswa & Pelajar - Diskon 30%",
+    category: "spesial mingguan",
+    summary: "Potongan hingga 30% untuk label harga tertentu selama poster masih ada.",
+    bannerImage: "/images/promos/promo-mahasiswa-30.webp",
+    href: "https://www.instagram.com/p/DggkJXlTBGz/",
+    external: true,
+  },
+  {
+    id: "ig-promo-post-2",
+    slug: "promo-lunar-instagram-terbaru",
+    title: "Info Promo Terbaru Lunar Eyewear",
+    category: "spesial harian",
+    summary: "Lihat detail lengkap dan syarat promo langsung di postingan resmi Instagram.",
+    href: "https://www.instagram.com/p/DhdNMBQSJCQ/",
+    external: true,
+  },
+  {
+    id: "ig-desember-2",
+    slug: "promo-spesial-desember",
+    title: "Koleksi & Promo Bulan Desember",
+    category: "bulanan",
+    summary: "Buka carousel lengkap promo Desember langsung di Instagram @lunareyewear.co.",
+    href: "https://www.instagram.com/p/DgiCravkk2Y/?img_index=1",
+    external: true,
   },
 ];
 
 export default function PromoHub() {
   const { language } = useLanguage();
-  const [activeTab, setActiveTab] = useState<PromoTab>("harian");
-  const [promos, setPromos] = useState<ApiPromo[]>([]);
+  const [activeTab, setActiveTab] = useState<PromoCategory>("spesial");
+  const [promos, setPromos] = useState<PromoItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let active = true;
-    fetch("/api/promos")
-      .then((r) => (r.ok ? r.json() : null))
+    const controller = new AbortController();
+    fetch("/api/promos", { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
-        if (active && json?.success && Array.isArray(json.data)) {
+        if (json && Array.isArray(json.data)) {
           setPromos(json.data);
+        } else if (Array.isArray(json)) {
+          setPromos(json);
         }
       })
       .catch(() => {})
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
+      .finally(() => setLoading(false));
+    return () => controller.abort();
   }, []);
 
   const currentTab = TABS.find((t) => t.id === activeTab)!;
 
-  const filtered = promos.filter((p) => {
+  const combined = [...promos, ...CURATED_IG_PROMOS];
+  const filtered = combined.filter((p) => {
     const cat = (p.category || "").toLowerCase();
-    if (activeTab === "spesial") {
-      return !["harian", "mingguan", "bulanan"].includes(cat) || cat.includes("spesial");
-    }
     return cat.includes(activeTab);
   });
 
@@ -102,45 +141,61 @@ export default function PromoHub() {
 
       {loading ? (
         <div className="promo-grid">
-          {[0, 1, 2].map((i) => (
+          {[0, 1].map((i) => (
             <div key={i} className="promo-card is-skeleton" aria-hidden="true" />
           ))}
         </div>
       ) : filtered.length > 0 ? (
         <div className="promo-grid">
-          {filtered.map((item) => (
-            <a key={item.id} href={`/promo/${item.slug}`} className="promo-card">
-              {item.bannerImage ? (
-                <div className="promo-card-media">
-                  <img src={item.bannerImage} alt={item.title} loading="lazy" />
+          {filtered.map((item) => {
+            const href = item.href || `/promo/${item.slug}`;
+            return (
+              <a
+                key={item.id}
+                href={href}
+                target={item.external ? "_blank" : undefined}
+                rel={item.external ? "noreferrer" : undefined}
+                className="promo-card"
+              >
+                {item.bannerImage ? (
+                  <div className="promo-card-media promo-card-media-poster">
+                    <img
+                      src={item.bannerImage}
+                      alt={item.title}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </div>
+                ) : (
+                  <div className="promo-card-empty">
+                    <Instagram size={22} />
+                    <span>@lunareyewear.co</span>
+                  </div>
+                )}
+                <div className="promo-card-body">
+                  <h3>{item.title}</h3>
+                  {item.summary && <p>{item.summary}</p>}
+                  <span className="promo-card-link">
+                    {item.external ? "Lihat di Instagram" : "Lihat detail"}{" "}
+                    <ArrowUpRight size={15} />
+                  </span>
                 </div>
-              ) : (
-                <div className="promo-card-empty">
-                  <span>{currentTab.label}</span>
-                </div>
-              )}
-              <div className="promo-card-body">
-                <h3>{item.title}</h3>
-                {item.summary && <p>{item.summary}</p>}
-                <span className="promo-card-link">
-                  Lihat detail <ArrowUpRight size={15} />
-                </span>
-              </div>
-            </a>
-          ))}
+              </a>
+            );
+          })}
         </div>
       ) : (
         <div className="promo-empty-shell">
           <div className="promo-empty-copy">
             <h3>
               {language === "id"
-                ? `Materi promo ${currentTab.label.toLowerCase()} siap diperbarui dari Admin CMS & Instagram.`
-                : `${currentTab.label} promo slots are ready to sync from Admin CMS & Instagram.`}
+                ? `Belum ada promo ${currentTab.label.toLowerCase()} aktif saat ini.`
+                : `No active ${currentTab.label.toLowerCase()} promos right now.`}
             </h3>
             <p>
               {language === "id"
-                ? "Untuk sementara aset banner dikosongkan agar tidak menampilkan promo palsu. Cek penawaran aktif terbaru langsung lewat Instagram resmi atau WhatsApp CS."
-                : "Promo artwork is intentionally kept blank until published. Check live offers via our official Instagram or WhatsApp CS."}
+                ? "Cek penawaran aktif terbaru langsung lewat Instagram resmi atau WhatsApp CS."
+                : "Check live offers via our official Instagram or WhatsApp CS."}
             </p>
             <div className="promo-empty-actions">
               <a
@@ -162,9 +217,6 @@ export default function PromoHub() {
               >
                 <span>Tanya Promo via WA</span>
                 <ArrowUpRight size={16} />
-              </a>
-              <a href="/promo" className="text-button">
-                Semua promo <ArrowUpRight size={15} />
               </a>
             </div>
           </div>

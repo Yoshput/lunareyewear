@@ -31,6 +31,7 @@ export function Header({ onBook }: Pick<Actions, "onBook">) {
     const trailingItems: Array<{ label: string; href: string }> = [
       ...(content.tryOn ? [{ label: "Virtual try-on", href: "/try-on" }] : []),
       ...(content.photobooth ? [{ label: "Photobooth", href: "/photobooth" }] : []),
+      { label: "Home Service", href: "/home-service" },
       { label: "Sponsor", href: "/sponsor" },
       { label: "FAQ", href: "/#faq" },
       { label: "Kunjungi kami", href: "/#visit" },

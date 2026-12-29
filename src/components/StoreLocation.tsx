@@ -95,6 +95,25 @@ export default function StoreLocation() {
           <a className="store-phone" href="tel:+6285258687315">
             {business.phone}
           </a>
+          <a
+            href="https://www.instagram.com/p/DhhX7sLxPpv/"
+            target="_blank"
+            rel="noreferrer"
+            className="store-hours-poster"
+            aria-label="Info Jam Operasional Spesial Tahun Baru Lunar Eyewear"
+          >
+            <img
+              src="/images/promos/jam-operasional-nataru.webp"
+              alt="Info jam operasional spesial tahun baru 2026/2027 Lunar Eyewear"
+              loading="lazy"
+              decoding="async"
+            />
+            <div>
+              <strong>Info Jam Operasional</strong>
+              <span>31 Des &amp; 1 Jan · 11.00 - 20.00 WIB</span>
+              <small>Buka postingan Instagram ↗</small>
+            </div>
+          </a>
           <p className="demo-note">
             {tr("Please confirm opening hours with our team before visiting.")}
           </p>
