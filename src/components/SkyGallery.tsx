@@ -210,7 +210,7 @@ export default function SkyGallery() {
               style={{ top: `${card.y}%`, left: "50%" }}
             >
               <div className="sky-card-media">
-                <img src={card.src} alt={card.alt} loading="lazy" />
+                <img src={card.src} alt={card.alt} loading="lazy" decoding="async" />
               </div>
               <div className="sky-card-meta">
                 <div>

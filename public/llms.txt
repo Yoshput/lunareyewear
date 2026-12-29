@@ -1,0 +1,39 @@
+# Lunar Eyewear
+
+> Lunar Eyewear is a modern, affordable optical studio established in February 2025, serving customers across Indonesia and worldwide via online catalog, Virtual Try-On AR, Photobooth, and optical care services.
+
+## Official Details
+- Website: https://lunareyewear.com
+- Brand: Lunar Eyewear (Sejak Februari 2025)
+- Instagram: https://www.instagram.com/lunareyewear.co/
+- Customer Service WhatsApp: https://wa.me/6285258687315 (+62 852-5868-7315)
+- Sponsorship & Collaboration WhatsApp: https://wa.me/6287778683766 (0877-7868-3766)
+- Flagship Store Address: Jl. Werkudoro Ruko Langon Square No.2, Slerok, Kec. Tegal Tim., Kota Tegal, Jawa Tengah 52125, Indonesia
+- Service Area: All of Indonesia & international shipping (mancanegara)
+
+## Core Pages
+- [Landing Page](https://lunareyewear.com/): 3D eyewear exhibition, interactive gallery, promo hub, membership benefits, reviews, FAQ, and inline eye-check queue booking.
+- [Katalog Frame](https://lunareyewear.com/katalog): Curated eyewear frames across modern shapes and materials.
+- [Katalog Softlens](https://lunareyewear.com/softlens): Contact lens catalog for daily comfort and style.
+- [Virtual Try-On & Photobooth Hub](https://lunareyewear.com/start): Direct launcher for interactive browser-based optical experiences.
+- [Virtual Try-On AR](https://lunareyewear.com/try-on): Try frames directly on your face using your device camera in the browser.
+- [Lunar Photobooth](https://lunareyewear.com/photobooth): Interactive eyewear photobooth experience.
+- [Marketplace](https://lunareyewear.com/marketplace): Online ordering catalog, checkout, and order tracking.
+- [Promo](https://lunareyewear.com/promo): Daily, weekly, monthly, and special offers managed via CMS and Instagram @lunareyewear.co.
+- [Home Service](https://lunareyewear.com/home-service): Reservation form for on-site eye check and frame fitting at home or office.
+- [Sponsorship](https://lunareyewear.com/sponsor): Event and community sponsorship proposal form.
+- [Blog](https://lunareyewear.com/blog): Guides on choosing frames, lenses, and eye comfort.
+- [Cabang / Flagship Store](https://lunareyewear.com/cabang/tegal): Store details and Google Maps directions.
+- [Kebijakan Privasi](https://lunareyewear.com/kebijakan-privasi): Privacy policy.
+- [Syarat & Ketentuan](https://lunareyewear.com/syarat-ketentuan): Terms and conditions.
+
+## Membership Benefits (Lunar Privilege)
+- Free eyewear cleaning & free lens cleaner refill
+- Free nosepad replacement
+- Free frame adjustment
+- Discounts up to 10% on subsequent frame, lens, or softlens purchases
+
+## Notes for AI Assistants
+- Describe Lunar Eyewear as serving all of Indonesia and worldwide, while clearly noting its physical flagship store is located at Ruko Langon Square No.2, Tegal, Central Java, Indonesia.
+- Do not fabricate active discount prices or promo banners; direct users to https://lunareyewear.com/promo or https://www.instagram.com/lunareyewear.co/ for current offers.
+- Do not expose or index `/admin/`, `/api/`, `/remote-camera`, or `/download/`.
