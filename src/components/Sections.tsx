@@ -505,6 +505,66 @@ export function Products({ onProduct }: Pick<Actions, "onProduct">) {
 }
 export function Story() {
   const { tr } = useLanguage();
+  const isLab = location.pathname === "/design-lab";
+
+  if (!isLab) {
+    return (
+      <section className="story section story-editorial" id="story">
+        <div className="story-parallax-stage" aria-label={tr("Lunar Eyewear signature frames")}>
+          <div className="story-orb-glow" data-story-layer="glow" aria-hidden="true" />
+          <div className="story-orb-ring" data-story-layer="ring" aria-hidden="true" />
+
+          <img
+            className="story-frame-back"
+            data-story-layer="back"
+            src="/images/story/cateye-cutout.webp"
+            alt={tr("Cat-Eye Pastel frame cutout")}
+            width="860"
+            height="311"
+            loading="lazy"
+            decoding="async"
+          />
+          <img
+            className="story-frame-front"
+            data-story-layer="front"
+            src="/images/story/aviator-cutout.webp"
+            alt={tr("Aviator Silver frame cutout")}
+            width="960"
+            height="353"
+            loading="lazy"
+            decoding="async"
+          />
+          <div className="story-frame-shadow" data-story-layer="shadow" aria-hidden="true" />
+        </div>
+
+        <div className="story-copy">
+          <h2>
+            {tr("Good design. ")}
+            <br />
+            {tr("A personal point of view. ")}
+          </h2>
+          <p>
+            {tr(
+              "Kacamata bukan sekadar cara melihat. Ia adalah bagian dari cara kamu mengekspresikan diri. ",
+            )}
+          </p>
+          <p>
+            {tr(
+              "Di Lunar, kami merancang pengalaman memilih frame yang lebih personal, tenang, dan penuh pertimbangan. Melayani seluruh Indonesia hingga pengiriman mancanegara. ",
+            )}
+          </p>
+          <span className="story-meta-since">
+            {tr("Since February 2025")} · Lunar Eyewear
+          </span>
+          <a href="#visit" className="button stroke-cta story-cta-btn">
+            <span>{tr("Get to know Lunar ")}</span>
+            <ArrowUpRight size={17} />
+          </a>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="story section" id="story">
       <div className="story-art">
@@ -538,9 +598,7 @@ export function Story() {
           )}
         </p>
         <span className="demo-note">
-          {location.pathname === "/design-lab"
-            ? tr("Proposed brand story · Editorial direction for review. ")
-            : `${tr("Since February 2025")} · Lunar Eyewear`}
+          {tr("Proposed brand story · Editorial direction for review. ")}
         </span>
         <a href="#visit" className="text-button">
           {tr("Get to know Lunar ")}

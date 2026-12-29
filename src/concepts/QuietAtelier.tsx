@@ -1,5 +1,6 @@
 import HeroWords from "../experience/HeroWords";
 import DeferredHeroExhibition from "../components/DeferredHeroExhibition";
+import { useLunarScrollMotion } from "../components/useLunarScrollMotion";
 import SkyGallery from "../components/SkyGallery";
 import PromoHub from "../components/PromoHub";
 import MembershipSection from "../components/MembershipSection";
@@ -27,6 +28,7 @@ export default function QuietAtelier(a: Actions) {
   const { tr, language } = useLanguage();
   const content = useContent();
   const isLab = location.pathname === "/design-lab";
+  useLunarScrollMotion(!isLab);
   return (
     <div className="concept quiet">
       <Header {...a} />
