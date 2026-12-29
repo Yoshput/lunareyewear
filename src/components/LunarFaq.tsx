@@ -141,7 +141,6 @@ export default function LunarFaq() {
   return (
     <section id="faq" className="lunar-faq section">
       <div className="lunar-faq-head">
-        <span className="faq-eyebrow">FAQ · LUNAR EYEWEAR TEGAL</span>
         <h2>
           {language === "id"
             ? "Pertanyaan Umum Seputar Lunar Eyewear"
@@ -149,8 +148,8 @@ export default function LunarFaq() {
         </h2>
         <p>
           {language === "id"
-            ? "Informasi singkat seputar lokasi toko Tegal, cek mata gratis, koleksi frame, pembayaran QRIS, dan fitur Virtual Try-On."
-            : "Quick answers about our Tegal store, free eye checks, frame collection, QRIS payment, and Virtual Try-On."}
+            ? "Informasi singkat seputar layanan, cek mata gratis, koleksi frame, pembayaran QRIS, dan fitur Virtual Try-On."
+            : "Quick answers about our services, free eye checks, frame collection, QRIS payment, and Virtual Try-On."}
         </p>
       </div>
 
@@ -188,9 +187,6 @@ export default function LunarFaq() {
                 }}
               >
                 <div>
-                  <span className="faq-cat">
-                    {language === "id" ? item.categoryId : item.categoryEn}
-                  </span>
                   <h3>{language === "id" ? item.qId : item.qEn}</h3>
                 </div>
                 <span className="faq-chevron" aria-hidden="true">

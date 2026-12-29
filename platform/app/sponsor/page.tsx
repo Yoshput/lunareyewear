@@ -316,9 +316,6 @@ Mohon kesediaan waktu Kak Yossika untuk berdiskusi lebih lanjut mengenai bentuk 
 
         {/* Hero Section */}
         <div className="text-center max-w-2xl mx-auto mb-9 sm:mb-11">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#1769ff] mb-2">
-            Sponsorship &amp; Kolaborasi · Tegal
-          </p>
           <h1 className="font-inter text-3xl sm:text-5xl font-bold text-[#0b1b35] tracking-tight mb-3">
             Ajukan Kerjasama Sponsorship
           </h1>

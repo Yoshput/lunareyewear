@@ -230,8 +230,7 @@ Mohon konfirmasi ketersediaan jadwal tim refraksionis ke lokasi saya. Terima kas
           ) : (
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="text-center sm:text-left pb-2 border-b border-black/5">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-isy-green-deep">Formulir Reservasi</span>
-                <h3 className="font-sans text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
+                <h3 className="font-sans text-xl sm:text-2xl font-extrabold text-slate-900">
                   Atur Jadwal Kunjungan ke Tempat Anda
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">

@@ -372,10 +372,7 @@ export default function SoftlensClient({
         {/* Edukasi & Panduan Perawatan */}
         <section className="rounded-2xl border border-[#E3E7DF] bg-white p-6 sm:p-10 space-y-6">
           <div className="max-w-2xl">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#0b1b35]">
-              Panduan Higienitas
-            </span>
-            <h2 className="text-xl sm:text-2xl font-bold text-[#183C30] mt-1">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#183C30]">
               Perawatan dan Edukasi Softlens
             </h2>
             <p className="text-xs sm:text-sm text-[#626C65] mt-1 leading-relaxed">
@@ -429,9 +426,6 @@ export default function SoftlensClient({
         {/* WhatsApp Consultation Banner */}
         <section className="rounded-2xl bg-[#0b1b35] p-6 sm:p-10 text-white flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           <div className="max-w-xl space-y-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-white/70">
-              Layanan Konsultasi Resep
-            </span>
             <h2 className="text-xl sm:text-2xl font-bold">
               Butuh Ukuran Minus Khusus atau Silinder?
             </h2>

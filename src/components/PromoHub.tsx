@@ -132,9 +132,6 @@ export default function PromoHub() {
       ) : (
         <div className="promo-empty-shell">
           <div className="promo-empty-copy">
-            <span className="promo-empty-label">
-              Promo {currentTab.label} · @lunareyewear.co
-            </span>
             <h3>
               {language === "id"
                 ? `Materi promo ${currentTab.label.toLowerCase()} siap diperbarui dari Admin CMS & Instagram.`

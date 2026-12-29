@@ -49,9 +49,6 @@ export default function KebijakanPrivasiPage() {
         <div className="rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-12 shadow-xs space-y-10">
           {/* Header Title Section */}
           <div className="border-b border-slate-200 pb-6 space-y-2.5">
-            <div className="inline-flex items-center gap-2 rounded-md bg-emerald-50 border border-emerald-200/70 px-2.5 py-1 text-[11px] font-bold text-emerald-800 uppercase tracking-wider">
-              Dokumen Resmi &bull; Perlindungan Data
-            </div>
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-slate-900">
               Kebijakan Privasi
             </h1>
