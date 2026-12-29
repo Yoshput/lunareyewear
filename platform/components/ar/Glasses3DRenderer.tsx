@@ -196,7 +196,7 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
       renderer.setClearColor(0x000000, 0);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.25;
-      renderer.localClippingEnabled = true;
+      renderer.localClippingEnabled = false;
       rendererRef.current = renderer;
 
       const isValutton = model3DSrc?.startsWith("valutton:");
@@ -272,15 +272,9 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
           const normScale = 1.0 / Math.max(size2.x, 0.001);
           pivot.scale.set(normScale, normScale, normScale);
 
-          // Temple fade: clip at ±(templeFadeStart * 0.5) in normalised local space
-          // Model spans -0.5..+0.5 after normScale; 0.65*0.5=0.325 clips outer 35%
-          const clipDist = (templeFadeStart > 0 && templeFadeStart < 1)
-            ? templeFadeStart * 0.5 : Infinity;
-          const templeClip = isFinite(clipDist)
-            ? [new THREE.Plane(new THREE.Vector3(-1,0,0), clipDist),
-               new THREE.Plane(new THREE.Vector3( 1,0,0), clipDist)]
-            : [];
-
+          // NOTE: Never apply static world-space clippingPlanes at ±0.325 here.
+          // Three.js evaluates material.clippingPlanes in WORLD space AFTER model.scale
+          // (~250-400px) and translation, which clips 99.8%-100% of the glasses invisible.
           const wrapper = new THREE.Group();
           wrapper.add(pivot);
           const isTransparent = (model3DSrc ?? "").includes("transparan");
@@ -304,6 +298,7 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
               if (isForgeCatEye || isForgeAviator) {
                 const phys = mat as THREE.MeshPhysicalMaterial;
                 if ("transmission" in phys) phys.transmission = 0;
+                phys.clippingPlanes = [];
                 if (isLens) {
                   phys.transparent = true;
                   phys.opacity = isForgeAviator ? 0.36 : 0.16;
@@ -320,13 +315,11 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
                   phys.roughness = 0.16;
                   phys.clearcoat = 0.75;
                   phys.envMapIntensity = 1.25;
-                  phys.clippingPlanes = templeClip;
                 } else if (isForgeAviator) {
                   phys.metalness = 0.92;
                   phys.roughness = 0.15;
                   phys.clearcoat = 0.6;
                   phys.envMapIntensity = 1.65;
-                  phys.clippingPlanes = templeClip;
                 } else {
                   phys.transparent = true;
                   phys.opacity = 0.9;
@@ -334,12 +327,12 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
                   phys.clearcoat = 1.0;
                   phys.clearcoatRoughness = 0.05;
                   phys.envMapIntensity = 1.5;
-                  phys.clippingPlanes = templeClip;
                 }
                 phys.needsUpdate = true;
                 return;
               }
 
+              std.clippingPlanes = [];
               if (isLens) {
                 std.transparent = true; std.opacity = isTinted ? 0.70 : 0.12;
                 std.roughness = 0.05; std.metalness = 0.05; std.depthWrite = false;
@@ -350,14 +343,11 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
               } else if (isTransparent && (matName.includes("glasses") || meshName.includes("defaultmaterial"))) {
                 std.transparent = true; std.opacity = 0.88;
                 std.roughness = 0.10; std.metalness = 0.10; std.depthWrite = true;
-                std.clippingPlanes = templeClip;
               } else if (matName.includes("gold") || matName.includes("metal") ||
                          matName.includes("silver") || meshName.includes("metal")) {
                 std.metalness = 0.90; std.roughness = 0.18;
-                std.clippingPlanes = templeClip;
               } else {
                 std.roughness = 0.18; std.metalness = 0.20;
-                std.clippingPlanes = templeClip;
               }
               std.needsUpdate = true;
             });
@@ -509,11 +499,7 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
           model.scale.set(smoothScale, smoothScale, smoothScale);
           
           ewaWarmupRef.current[i] = (ewaWarmupRef.current[i] || 0) + 1;
-          if (ewaWarmupRef.current[i] < 5) {
-            model.visible = false;
-          } else {
-            model.visible = true;
-          }
+          model.visible = ewaWarmupRef.current[i] >= 2;
         });
 
         renderer.render(scene, camera);
