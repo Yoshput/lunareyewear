@@ -97,18 +97,16 @@ export default function InlineBookingSection() {
       <div className="inline-booking-grid">
         <div className="inline-booking-copy">
           <h2>
-            {isEn
-              ? "Schedule your eye check without the wait."
-              : "Jadwalkan cek mata tanpa antre lama."}
+            {isEn ? "Book your eye check." : "Jadwalkan cek mata."}
           </h2>
           <p>
             {isEn
-              ? "Complete this short form. Your queue entry syncs directly to the Lunar Admin CMS so our optical team can prepare for your visit."
-              : "Isi formulir singkat berikut. Data otomatis tercatat di sistem Admin CMS Lunar sehingga tim kami langsung menyiapkan sesi pemeriksaan matamu."}
+              ? "Short form, no long queue. Our optical team prepares your session right away."
+              : "Isi data singkat tanpa antre lama. Tim optik langsung menyiapkan sesi pemeriksaanmu."}
           </p>
           <div className="inline-booking-perks">
             <div>
-              <Calendar size={15} />
+              <Calendar size={14} />
               <span>
                 {isEn
                   ? "Computerized refraction check"
@@ -116,7 +114,7 @@ export default function InlineBookingSection() {
               </span>
             </div>
             <div>
-              <Clock size={15} />
+              <Clock size={14} />
               <span>
                 {isEn
                   ? "Home Service also available"
@@ -124,7 +122,7 @@ export default function InlineBookingSection() {
               </span>
             </div>
           </div>
-          <a href="/home-service" className="button stroke-cta inline-hs-btn">
+          <a href="/home-service" className="button stroke-cta inline-hs-btn inline-hs-desktop">
             <span>
               {isEn
                 ? "Need an eye check at home? Home Service"
@@ -274,6 +272,14 @@ export default function InlineBookingSection() {
                 </span>
                 <ArrowUpRight size={17} />
               </button>
+              <a href="/home-service" className="inline-hs-mobile-link">
+                <span>
+                  {isEn
+                    ? "Need Home Service instead?"
+                    : "Butuh cek mata di rumah? Home Service"}
+                </span>
+                <ArrowUpRight size={14} />
+              </a>
             </form>
           )}
         </div>
