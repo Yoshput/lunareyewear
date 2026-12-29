@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit && npm --prefix platform run typecheck",
     "lint": "eslint . && npm --prefix platform run lint",
     "test": "playwright test",
+    "postinstall": "node scripts/hostinger-build.mjs",
     "start": "node server/start.mjs"
   },
   "dependencies": {

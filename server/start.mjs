@@ -78,17 +78,33 @@ function serveCompressedDist(distRoot) {
 
 function startPlatformServer() {
   const nextBin = path.resolve("platform/node_modules/next/dist/bin/next");
+  if (!fs.existsSync(nextBin) || !fs.existsSync(path.resolve("platform/.next/BUILD_ID"))) {
+    console.error(
+      "[lunar-platform] Missing platform build or dependencies. Run: npm --prefix platform install --include=dev && npm run build",
+    );
+    process.exit(1);
+  }
+  const resolveEnvDir = (val) => {
+    const trimmed = val?.trim();
+    if (!trimmed) return undefined;
+    return path.isAbsolute(trimmed) ? trimmed : path.resolve(trimmed);
+  };
+  const childEnv = {
+    ...process.env,
+    NODE_ENV: "production",
+    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || `http://localhost:${PORT}`,
+  };
+  const dataDir = resolveEnvDir(process.env.ISY_DATA_DIR);
+  const mediaDir = resolveEnvDir(process.env.LUNAR_MEDIA_DIR);
+  if (dataDir) childEnv.ISY_DATA_DIR = dataDir;
+  if (mediaDir) childEnv.LUNAR_MEDIA_DIR = mediaDir;
   const child = spawn(
     process.execPath,
     [nextBin, "start", "--hostname", PLATFORM_HOST, "--port", String(PLATFORM_PORT)],
     {
       cwd: path.resolve("platform"),
       stdio: "inherit",
-      env: {
-        ...process.env,
-        NODE_ENV: "production",
-        NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || `http://localhost:${PORT}`,
-      },
+      env: childEnv,
     },
   );
   child.on("exit", (code) => {
