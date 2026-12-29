@@ -35,8 +35,8 @@ export default function LanguageProvider({
         ? "Lunar Eyewear - Lab Desain"
         : "Lunar Eyewear - Design Lab"
       : language === "id"
-        ? "Lunar Eyewear - Lihat Lebih Jernih, Tampil Lebih Berkarakter"
-        : "Lunar Eyewear - Modern & Affordable Optical";
+        ? "Lunar Eyewear - Untuk Setiap Cerita Matamu"
+        : "Lunar Eyewear - For Every Story You See";
     try {
       localStorage.setItem(key, language);
     } catch {

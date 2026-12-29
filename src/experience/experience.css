@@ -348,6 +348,42 @@
 .lunar-unified-cta:hover {
   border-bottom-color: #0d52d6;
 }
+.lunar-lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid #dce4ee;
+  background: #f4f7fc;
+  gap: 2px;
+}
+.lunar-lang-btn {
+  border: 0;
+  background: transparent;
+  color: #4f5d6e;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  padding: 6px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.lunar-lang-btn:hover {
+  color: #0b1b35;
+}
+.lunar-lang-btn.active {
+  background: #0b1b35;
+  color: #ffffff;
+}
+.lunar-mobile-head-actions {
+  display: none;
+  align-items: center;
+  gap: 8px;
+}
 .lunar-unified-burger {
   display: none;
   width: 44px;
@@ -444,8 +480,13 @@
   font-weight: 600;
 }
 @media (max-width: 1279px) {
+  .lunar-unified-header-inner {
+    padding-left: max(24px, env(safe-area-inset-left));
+    padding-right: max(24px, env(safe-area-inset-right));
+  }
   .lunar-unified-nav {
-    gap: 18px;
+    gap: 14px;
+    font-size: 12.5px;
   }
 }
 @media (max-width: 1023px) {
@@ -454,14 +495,17 @@
     height: 74px;
   }
   .lunar-unified-header-inner {
-    padding-left: max(20px, env(safe-area-inset-left));
-    padding-right: max(20px, env(safe-area-inset-right));
+    padding-left: max(18px, env(safe-area-inset-left));
+    padding-right: max(18px, env(safe-area-inset-right));
   }
   .lunar-unified-logo .official-logo {
     height: 38px;
   }
   .lunar-unified-nav {
     display: none;
+  }
+  .lunar-mobile-head-actions {
+    display: inline-flex;
   }
   .lunar-unified-burger {
     display: inline-flex;

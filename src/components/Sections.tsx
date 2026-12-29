@@ -34,8 +34,33 @@ export function Header({ onBook }: Pick<Actions, "onBook">) {
       { label: "Home Service", href: "/home-service" },
       { label: "Sponsor", href: "/sponsor" },
       { label: "FAQ", href: "/#faq" },
-      { label: "Kunjungi kami", href: "/#visit" },
+      { label: language === "id" ? "Kunjungi kami" : "Visit us", href: "/#visit" },
     ];
+
+    const langToggle = (
+      <div
+        className="lunar-lang-toggle"
+        role="group"
+        aria-label={language === "id" ? "Pilih bahasa" : "Choose language"}
+      >
+        <button
+          type="button"
+          className={"lunar-lang-btn" + (language === "id" ? " active" : "")}
+          aria-pressed={language === "id"}
+          onClick={() => setLanguage("id")}
+        >
+          ID
+        </button>
+        <button
+          type="button"
+          className={"lunar-lang-btn" + (language === "en" ? " active" : "")}
+          aria-pressed={language === "en"}
+          onClick={() => setLanguage("en")}
+        >
+          EN
+        </button>
+      </div>
+    );
 
     return (
       <>
@@ -51,7 +76,7 @@ export function Header({ onBook }: Pick<Actions, "onBook">) {
               />
             </a>
 
-            <nav className="lunar-unified-nav" aria-label="Navigasi Utama">
+            <nav className="lunar-unified-nav" aria-label={language === "id" ? "Navigasi Utama" : "Main Navigation"}>
               <a
                 href="/"
                 className={
@@ -59,7 +84,7 @@ export function Header({ onBook }: Pick<Actions, "onBook">) {
                   (location.pathname === "/" ? " active" : "")
                 }
               >
-                <span>Beranda</span>
+                <span>{language === "id" ? "Beranda" : "Home"}</span>
               </a>
 
               <div
@@ -74,10 +99,10 @@ export function Header({ onBook }: Pick<Actions, "onBook">) {
                   aria-haspopup="menu"
                   onClick={() => setCatalogOpen((v) => !v)}
                 >
-                  <span>Katalog</span>
+                  <span>{language === "id" ? "Katalog" : "Catalog"}</span>
                   <ChevronDown size={14} className="lunar-dropdown-caret" aria-hidden="true" />
                 </button>
-                <div className="lunar-dropdown-panel" role="menu" aria-label="Pilihan Katalog">
+                <div className="lunar-dropdown-panel" role="menu" aria-label={language === "id" ? "Pilihan Katalog" : "Catalog Options"}>
                   <a
                     href="/katalog"
                     role="menuitem"
@@ -88,8 +113,8 @@ export function Header({ onBook }: Pick<Actions, "onBook">) {
                       <Glasses size={15} />
                     </span>
                     <span>
-                      <strong>Katalog Kacamata</strong>
-                      <small>Frame optik &amp; sunglasses Lunar</small>
+                      <strong>{language === "id" ? "Katalog Kacamata" : "Eyeglasses Catalog"}</strong>
+                      <small>{language === "id" ? "Frame optik & sunglasses Lunar" : "Lunar optical & sun frames"}</small>
                     </span>
                   </a>
                   <a
@@ -102,8 +127,8 @@ export function Header({ onBook }: Pick<Actions, "onBook">) {
                       <Eye size={15} />
                     </span>
                     <span>
-                      <strong>Katalog Softlens</strong>
-                      <small>Softlens harian &amp; cairan perawatan</small>
+                      <strong>{language === "id" ? "Katalog Softlens" : "Contact Lens Catalog"}</strong>
+                      <small>{language === "id" ? "Softlens harian & cairan perawatan" : "Daily lenses & care solutions"}</small>
                     </span>
                   </a>
                 </div>
@@ -127,20 +152,25 @@ export function Header({ onBook }: Pick<Actions, "onBook">) {
                   onBook();
                 }}
               >
-                <span>Jadwalkan cek mata</span>
+                <span>{language === "id" ? "Jadwalkan cek mata" : "Book an eye check"}</span>
                 <ArrowUpRight size={15} />
               </button>
+
+              {langToggle}
             </nav>
 
-            <button
-              type="button"
-              className="lunar-unified-burger"
-              aria-label={open ? "Tutup navigasi" : "Buka navigasi"}
-              aria-expanded={open}
-              onClick={() => setOpen((v) => !v)}
-            >
-              {open ? <X size={20} /> : <Menu size={20} />}
-            </button>
+            <div className="lunar-mobile-head-actions">
+              {langToggle}
+              <button
+                type="button"
+                className="lunar-unified-burger"
+                aria-label={open ? "Tutup navigasi" : "Buka navigasi"}
+                aria-expanded={open}
+                onClick={() => setOpen((v) => !v)}
+              >
+                {open ? <X size={20} /> : <Menu size={20} />}
+              </button>
+            </div>
           </div>
         </header>
 
@@ -178,13 +208,13 @@ export function Header({ onBook }: Pick<Actions, "onBook">) {
                   <X size={20} />
                 </button>
               </div>
-              <nav className="lunar-mobile-drawer-nav" aria-label="Navigasi Mobile">
+              <nav className="lunar-mobile-drawer-nav" aria-label={language === "id" ? "Navigasi Mobile" : "Mobile Navigation"}>
                 <a
                   href="/"
                   onClick={() => setOpen(false)}
                   className={"lunar-mobile-link" + (location.pathname === "/" ? " active" : "")}
                 >
-                  <span>Beranda</span>
+                  <span>{language === "id" ? "Beranda" : "Home"}</span>
                 </a>
 
                 <div className="lunar-mobile-accordion">
@@ -194,7 +224,7 @@ export function Header({ onBook }: Pick<Actions, "onBook">) {
                     aria-expanded={mobileCatalogOpen}
                     onClick={() => setMobileCatalogOpen((v) => !v)}
                   >
-                    <span>Katalog</span>
+                    <span>{language === "id" ? "Katalog" : "Catalog"}</span>
                     <ChevronDown size={16} className="lunar-mobile-caret" aria-hidden="true" />
                   </button>
                   {mobileCatalogOpen && (
@@ -205,7 +235,7 @@ export function Header({ onBook }: Pick<Actions, "onBook">) {
                         className="lunar-mobile-sublink"
                       >
                         <Glasses size={14} aria-hidden="true" />
-                        <span>Katalog Kacamata</span>
+                        <span>{language === "id" ? "Katalog Kacamata" : "Eyeglasses Catalog"}</span>
                       </a>
                       <a
                         href="/softlens"
@@ -213,7 +243,7 @@ export function Header({ onBook }: Pick<Actions, "onBook">) {
                         className="lunar-mobile-sublink"
                       >
                         <Eye size={14} aria-hidden="true" />
-                        <span>Katalog Softlens</span>
+                        <span>{language === "id" ? "Katalog Softlens" : "Contact Lens Catalog"}</span>
                       </a>
                     </div>
                   )}
@@ -238,7 +268,7 @@ export function Header({ onBook }: Pick<Actions, "onBook">) {
                       onBook();
                     }}
                   >
-                    <span>Jadwalkan cek mata</span>
+                    <span>{language === "id" ? "Jadwalkan cek mata" : "Book an eye check"}</span>
                     <ArrowUpRight size={16} />
                   </button>
                 </div>
