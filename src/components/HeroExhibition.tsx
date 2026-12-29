@@ -47,6 +47,15 @@ const GLB_FRAMES: GlbFrameItem[] = [
     href: "/katalog",
   },
   {
+    id: "aviator-silver-v8",
+    name: "Lunar Aviator Silver",
+    shapeId: "Aviator",
+    shapeEn: "Aviator",
+    material: "3D Model · Brushed metal",
+    url: "/glasses/forge3dassets/aviator-silver-v8.glb",
+    href: "/katalog",
+  },
+  {
     id: "heritage-new",
     name: "Lunar Heritage",
     shapeId: "Sculpted 3D",
@@ -297,6 +306,36 @@ export default function HeroExhibition() {
                     phys.envMapIntensity = 1.5;
                   }
                   phys.needsUpdate = true;
+                } else if (item.id === "aviator-silver-v8") {
+                  const phys = m as THREE.MeshPhysicalMaterial;
+                  if ("transmission" in phys) phys.transmission = 0;
+                  if (isLens) {
+                    // Crystal-clear reflective tinted lens (mobile-smooth without transmission pass)
+                    phys.transparent = true;
+                    phys.opacity = 0.4;
+                    phys.roughness = 0.03;
+                    phys.metalness = 0.18;
+                    phys.clearcoat = 1.0;
+                    phys.clearcoatRoughness = 0.02;
+                    phys.envMapIntensity = 1.9;
+                    phys.depthWrite = false;
+                  } else if (std.name === "Nose pad" || std.name === "Ear sleeve") {
+                    phys.transparent = true;
+                    phys.opacity = std.name === "Nose pad" ? 0.52 : 0.68;
+                    phys.roughness = 0.18;
+                    phys.clearcoat = 0.7;
+                    phys.envMapIntensity = 1.25;
+                  } else if (/hinge|screw|core|pad mount/i.test(std.name)) {
+                    phys.envMapIntensity = 1.7;
+                  } else {
+                    // Brushed silver metal frame, edge, and temples
+                    phys.roughness = 0.14;
+                    phys.metalness = 0.92;
+                    phys.clearcoat = 0.6;
+                    phys.clearcoatRoughness = 0.08;
+                    phys.envMapIntensity = 1.65;
+                  }
+                  phys.needsUpdate = true;
                 } else if (isLens) {
                   std.map = null;
                   std.transparent = true;
@@ -336,8 +375,8 @@ export default function HeroExhibition() {
     };
 
     const activeIds = isMobileInit
-      ? [1, 2, 4, 0] // lightest first (134KB, 780KB), skip 9.1MB/2.7MB on mobile
-      : [1, 2, 4, 0, 3];
+      ? [1, 2, 3, 5] // lightest 4 models on mobile (134KB, 780KB, 817KB, 2.32MB)
+      : [1, 2, 3, 5, 0, 4];
     activeIds.forEach((idx, orderPos) => {
       window.setTimeout(() => {
         if (!disposed) startLoad(idx);
@@ -423,8 +462,8 @@ export default function HeroExhibition() {
       }
 
       // Generous spacing on both desktop & mobile so frames never collide
-      const radiusX = isMobile ? 4.35 : 5.2;
-      const radiusZ = isMobile ? 3.5 : 3.8;
+      const radiusX = isMobile ? 4.45 : 5.35;
+      const radiusZ = isMobile ? 3.6 : 3.9;
 
       let bestIdx = activeIdx;
       let bestCos = -Infinity;
