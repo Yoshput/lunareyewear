@@ -32,16 +32,6 @@ const GLB_FRAMES: GlbFrameItem[] = [
     mobile: true,
   },
   {
-    id: "caramel-frame-3d",
-    name: "Lunar Caramel",
-    shapeId: "Caramel Panto",
-    shapeEn: "Caramel Panto",
-    material: "3D Model · Translucent acetate",
-    url: "/glasses/forge3dassets/caramel-frame.glb",
-    href: "/katalog",
-    mobile: true,
-  },
-  {
     id: "cat-eye-3d",
     name: "Lunar Cat-Eye",
     shapeId: "Cat-Eye",
@@ -305,7 +295,7 @@ export default function HeroExhibition() {
 
                 // Mobile-smooth PBR reflections for Forge3D Cat-Eye: replace expensive
                 // KHR_materials_transmission full-screen pass with crisp clearcoat + alpha.
-                if (item.id === "cat-eye-3d" || item.id === "caramel-frame-3d") {
+                if (item.id === "cat-eye-3d") {
                   const phys = m as THREE.MeshPhysicalMaterial;
                   if ("transmission" in phys) phys.transmission = 0;
                   if (isLens) {
@@ -327,9 +317,9 @@ export default function HeroExhibition() {
                   } else if (/hinge|screw|core|recess/i.test(std.name)) {
                     phys.envMapIntensity = 1.7;
                   } else {
-                    // Glossy translucent acetate revealing internal golden hinge & core wire
+                    // Glossy translucent pastel acetate revealing internal golden hinge & core wire
                     phys.transparent = true;
-                    phys.opacity = item.id === "caramel-frame-3d" ? 0.86 : 0.9;
+                    phys.opacity = 0.9;
                     phys.roughness = 0.08;
                     phys.clearcoat = 1.0;
                     phys.clearcoatRoughness = 0.05;
