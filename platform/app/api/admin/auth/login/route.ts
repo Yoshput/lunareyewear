@@ -7,25 +7,46 @@ import {
 import { verifyPassword } from "@/lib/auth/passwords";
 import { parseUserAgent } from "@/lib/auth/device";
 import { verifyCaptcha } from "@/lib/auth/captcha";
+import { getClientIp } from "@/lib/auth/clientIp";
 import {
   createSession,
   SESSION_COOKIE_NAME,
   SESSION_MAX_AGE_SECONDS,
 } from "@/lib/auth/session";
 
-// In-memory rate limiting map
-const LOGIN_ATTEMPTS: Record<string, { count: number; lockedUntil: number }> = {};
+// In-memory rate limiting map (pruned to prevent unbounded growth)
+const LOGIN_ATTEMPTS = new Map<string, { count: number; lockedUntil: number; updatedAt: number }>();
 const MAX_ATTEMPTS = 5;
 const LOCKOUT_MS = 5 * 60 * 1000; // 5 minutes
+const MAX_TRACKED_IPS = 5000;
+
+function recordFailedAttempt(ip: string, now: number) {
+  if (LOGIN_ATTEMPTS.size > MAX_TRACKED_IPS) {
+    for (const [key, entry] of LOGIN_ATTEMPTS) {
+      if (entry.lockedUntil <= now && now - entry.updatedAt > LOCKOUT_MS) {
+        LOGIN_ATTEMPTS.delete(key);
+      }
+    }
+  }
+  const prev = LOGIN_ATTEMPTS.get(ip);
+  const currentCount = (prev && now - prev.updatedAt <= LOCKOUT_MS ? prev.count : 0) + 1;
+  const willLock = currentCount >= MAX_ATTEMPTS;
+  LOGIN_ATTEMPTS.set(ip, {
+    count: willLock ? 0 : currentCount,
+    lockedUntil: willLock ? now + LOCKOUT_MS : 0,
+    updatedAt: now,
+  });
+  return Math.max(0, MAX_ATTEMPTS - currentCount);
+}
 
 export async function POST(req: Request) {
   try {
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0] || "127.0.0.1";
+    const ip = getClientIp(req);
     const userAgent = req.headers.get("user-agent") || "";
     const now = Date.now();
 
     // Check rate limiting
-    const attempt = LOGIN_ATTEMPTS[ip];
+    const attempt = LOGIN_ATTEMPTS.get(ip);
     if (attempt && attempt.lockedUntil > now) {
       const waitSeconds = Math.ceil((attempt.lockedUntil - now) / 1000);
       return NextResponse.json(
@@ -35,7 +56,7 @@ export async function POST(req: Request) {
           locked: true,
           waitSeconds,
         },
-        { status: 429 }
+        { status: 429, headers: { "Retry-After": String(waitSeconds) } }
       );
     }
 
@@ -82,19 +103,13 @@ export async function POST(req: Request) {
 
     const user = await getAdminUserByEmailWithAuth(loginId);
     if (!user || !user.isActive) {
-      // Record failed attempt
-      const currentCount = (attempt ? attempt.count : 0) + 1;
-      const willLock = currentCount >= MAX_ATTEMPTS;
-      LOGIN_ATTEMPTS[ip] = {
-        count: willLock ? 0 : currentCount,
-        lockedUntil: willLock ? now + LOCKOUT_MS : 0,
-      };
+      const attemptsLeft = recordFailedAttempt(ip, now);
 
       return NextResponse.json(
         {
           success: false,
           error: "Username / email atau password tidak sesuai.",
-          attemptsLeft: Math.max(0, MAX_ATTEMPTS - currentCount),
+          attemptsLeft,
         },
         { status: 401 }
       );
@@ -102,12 +117,7 @@ export async function POST(req: Request) {
 
     const isValid = verifyPassword(String(password), user.passwordHash, user.salt);
     if (!isValid) {
-      const currentCount = (attempt ? attempt.count : 0) + 1;
-      const willLock = currentCount >= MAX_ATTEMPTS;
-      LOGIN_ATTEMPTS[ip] = {
-        count: willLock ? 0 : currentCount,
-        lockedUntil: willLock ? now + LOCKOUT_MS : 0,
-      };
+      const attemptsLeft = recordFailedAttempt(ip, now);
 
       const failedDev = parseUserAgent(userAgent);
       await addAuditLog({
@@ -132,14 +142,14 @@ export async function POST(req: Request) {
         {
           success: false,
           error: "Email atau password tidak sesuai.",
-          attemptsLeft: Math.max(0, MAX_ATTEMPTS - currentCount),
+          attemptsLeft,
         },
         { status: 401 }
       );
     }
 
     // Success: Reset rate limit
-    delete LOGIN_ATTEMPTS[ip];
+    LOGIN_ATTEMPTS.delete(ip);
 
     // Create session
     const token = await createSession(user.id, ip, userAgent);

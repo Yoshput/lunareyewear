@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
+import { authenticateAdminRequest } from "@/lib/auth/guard";
+import { getClientIp } from "@/lib/auth/clientIp";
+import { checkRateLimit } from "@/lib/auth/rateLimit";
 
 export interface HomeServiceBooking {
   id: string;
@@ -16,7 +19,7 @@ export interface HomeServiceBooking {
   createdAt: string;
 }
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_DIR = process.env.ISY_DATA_DIR?.trim() || path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIR, "home-service.json");
 
 function readBookings(): HomeServiceBooking[] {
@@ -47,7 +50,10 @@ function writeBookings(items: HomeServiceBooking[]) {
   }
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const auth = await authenticateAdminRequest(req);
+  if (!auth.authorized) return auth.response;
+
   const items = readBookings();
   items.sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -57,6 +63,15 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`home_service:${ip}`, 10, 10 * 60 * 1000);
+    if (!rl.ok) {
+      return NextResponse.json(
+        { success: false, error: "Terlalu banyak permintaan. Coba beberapa menit lagi." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+      );
+    }
+
     const body = await req.json();
     const { nama, whatsapp, cabang, alamat, jadwal, jumlahOrang, layanan, catatan } = body;
 
@@ -73,14 +88,16 @@ export async function POST(req: Request) {
 
     const newBooking: HomeServiceBooking = {
       id,
-      nama: String(nama).trim(),
-      whatsapp: String(whatsapp).trim(),
-      cabang: String(cabang).trim(),
-      alamat: String(alamat).trim(),
-      jadwal: String(jadwal).trim(),
-      jumlahOrang: String(jumlahOrang || "1 orang").trim(),
-      layanan: Array.isArray(layanan) ? layanan : [],
-      catatan: String(catatan || "").trim(),
+      nama: String(nama).trim().slice(0, 120),
+      whatsapp: String(whatsapp).trim().slice(0, 32),
+      cabang: String(cabang).trim().slice(0, 80),
+      alamat: String(alamat).trim().slice(0, 500),
+      jadwal: String(jadwal).trim().slice(0, 120),
+      jumlahOrang: String(jumlahOrang || "1 orang").trim().slice(0, 80),
+      layanan: Array.isArray(layanan)
+        ? layanan.slice(0, 10).map((item) => String(item).trim().slice(0, 100))
+        : [],
+      catatan: String(catatan || "").trim().slice(0, 500),
       status: "Menunggu Konfirmasi",
       createdAt: new Date().toISOString(),
     };

@@ -6,6 +6,9 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { authenticateAdminRequest } from "@/lib/auth/guard";
+import { getClientIp } from "@/lib/auth/clientIp";
+import { checkRateLimit } from "@/lib/auth/rateLimit";
 import {
   getCurrentYearMonth,
   writeJsonToR2,
@@ -26,17 +29,20 @@ const ANALYTICS_WEBHOOK_URL = process.env.LUNAR_ANALYTICS_WEBHOOK_URL?.trim() ||
 
 function corsHeaders() {
   return {
-    "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
+    "Cache-Control": "no-store",
   };
 }
 
 export async function OPTIONS() {
-  return new NextResponse(null, { status: 200, headers: corsHeaders() });
+  return new NextResponse(null, { status: 204, headers: corsHeaders() });
 }
 
 export async function GET(req: NextRequest) {
+  const auth = await authenticateAdminRequest(req);
+  if (!auth.authorized) return auth.response;
+
   try {
     const { searchParams } = new URL(req.url);
     const month = searchParams.get("month") || getCurrentYearMonth();
@@ -50,6 +56,18 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`track:${ip}`, 90, 60 * 1000);
+    if (!rl.ok) {
+      return NextResponse.json(
+        { ok: false, error: "Terlalu banyak permintaan." },
+        {
+          status: 429,
+          headers: { ...corsHeaders(), "Retry-After": String(rl.retryAfterSeconds) },
+        }
+      );
+    }
+
     const body = await req.json().catch(() => ({}));
     const {
       type = "tryon_session",

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateAdminRequest } from "@/lib/auth/guard";
+import { getClientIp } from "@/lib/auth/clientIp";
+import { checkRateLimit } from "@/lib/auth/rateLimit";
 import {
   SponsorshipItem,
   readSponsorships,
@@ -44,6 +46,18 @@ export async function GET(req: NextRequest) {
 // POST: Submit a new sponsorship proposal
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`sponsor:${ip}`, 10, 10 * 60 * 1000);
+    if (!rl.ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Terlalu banyak pengiriman proposal. Coba beberapa menit lagi.",
+        },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+      );
+    }
+
     const body = await req.json();
 
     const {
@@ -75,17 +89,19 @@ export async function POST(req: Request) {
       id: `SP-${Date.now().toString(36).toUpperCase()}-${Math.floor(
         1000 + Math.random() * 9000
       )}`,
-      nama: String(nama).trim(),
-      instansi: String(instansi).trim(),
-      whatsapp: String(whatsapp).trim(),
-      email: String(email || "").trim(),
-      cabang: String(cabang).trim(),
-      namaKegiatan: String(namaKegiatan).trim(),
-      tanggalKegiatan: String(tanggalKegiatan || "").trim(),
-      targetPeserta: String(targetPeserta || "").trim(),
-      resumeKegiatan: String(resumeKegiatan || "").trim(),
-      bentukSponsor: Array.isArray(bentukSponsor) ? bentukSponsor : [],
-      proposalUrl: String(proposalUrl || "").trim(),
+      nama: String(nama).trim().slice(0, 120),
+      instansi: String(instansi).trim().slice(0, 160),
+      whatsapp: String(whatsapp).trim().slice(0, 32),
+      email: String(email || "").trim().slice(0, 160),
+      cabang: String(cabang).trim().slice(0, 80),
+      namaKegiatan: String(namaKegiatan).trim().slice(0, 180),
+      tanggalKegiatan: String(tanggalKegiatan || "").trim().slice(0, 80),
+      targetPeserta: String(targetPeserta || "").trim().slice(0, 80),
+      resumeKegiatan: String(resumeKegiatan || "").trim().slice(0, 1500),
+      bentukSponsor: Array.isArray(bentukSponsor)
+        ? bentukSponsor.slice(0, 12).map((v) => String(v).trim().slice(0, 80))
+        : [],
+      proposalUrl: String(proposalUrl || "").trim().slice(0, 500),
       status: "Menunggu Review",
       createdAt: new Date().toISOString(),
     };

@@ -181,10 +181,81 @@ async function main() {
     }
   }
 
+const BASE_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: mediastream:",
+  "connect-src 'self' blob: data: https: wss:",
+  "worker-src 'self' blob:",
+  "frame-src 'self' https://www.google.com https://maps.google.com",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join("; ");
+
+const apiBuckets = new Map();
+function allowApiRequest(req) {
+  const cfIp = String(req.headers["cf-connecting-ip"] || "").trim();
+  const realIp = String(req.headers["x-real-ip"] || "").trim();
+  const xff = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  const ip = cfIp || realIp || xff || req.socket.remoteAddress || "127.0.0.1";
+  const now = Date.now();
+  if (apiBuckets.size > 5000) {
+    for (const [k, v] of apiBuckets) {
+      if (v.resetAt <= now) apiBuckets.delete(k);
+    }
+  }
+  const windowMs = 60 * 1000;
+  const maxReqs = 180;
+  const cur = apiBuckets.get(ip);
+  if (!cur || cur.resetAt <= now) {
+    apiBuckets.set(ip, { count: 1, resetAt: now + windowMs });
+    return { ok: true, retryAfter: 0 };
+  }
+  if (cur.count >= maxReqs) {
+    return { ok: false, retryAfter: Math.max(1, Math.ceil((cur.resetAt - now) / 1000)) };
+  }
+  cur.count += 1;
+  return { ok: true, retryAfter: 0 };
+}
+
   const app = express();
   app.disable("x-powered-by");
 
-  // Never expose local admin data, env files, or server source via static routes
+  // Global production security headers (CSP tuned for Three.js, MediaPipe WASM, webcam, Maps)
+  app.use((req, res, next) => {
+    const proto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim();
+    const isHttps = req.secure || proto === "https";
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader(
+      "Permissions-Policy",
+      "camera=(self), microphone=(), geolocation=(self), payment=()",
+    );
+    res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+    res.setHeader("Content-Security-Policy", isHttps ? `${BASE_CSP}; upgrade-insecure-requests` : BASE_CSP);
+    if (isHttps) {
+      res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    }
+    next();
+  });
+
+  // Lightweight edge rate limit for /api/* routes
+  app.use("/api", (req, res, next) => {
+    const check = allowApiRequest(req);
+    if (!check.ok) {
+      res.setHeader("Retry-After", String(check.retryAfter));
+      return res.status(429).json({ error: "Terlalu banyak permintaan. Coba sebentar lagi." });
+    }
+    next();
+  });
+
+  // Never expose local admin data, env files, git metadata, or server source via static routes
   app.use((req, res, next) => {
     let decoded = req.originalUrl || "";
     try {
@@ -192,11 +263,13 @@ async function main() {
     } catch {
       return res.status(400).end();
     }
+    const lower = decoded.toLowerCase();
     if (
-      decoded.includes(".lunar-data") ||
-      decoded.includes(".env") ||
-      decoded.startsWith("/server/") ||
-      decoded.startsWith("/platform/")
+      lower.includes(".lunar-data") ||
+      lower.includes(".env") ||
+      lower.includes("/.git") ||
+      lower.startsWith("/server/") ||
+      lower.startsWith("/platform/")
     ) {
       return res.status(404).end();
     }

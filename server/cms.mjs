@@ -28,13 +28,16 @@ const app = express();
 app.use(express.json({ limit: "100kb" }));
 app.use((req, res, next) => {
   res.setHeader("Cache-Control", "no-store");
-  if (
-    req.method !== "GET" &&
-    req.headers.origin &&
-    req.headers.origin !==
-      new URL(req.headers.origin).protocol + "//" + req.headers.host
-  )
-    return res.status(403).json({ error: "Origin rejected" });
+  if (req.method !== "GET" && req.headers.origin) {
+    try {
+      const originHost = new URL(req.headers.origin).host;
+      if (originHost !== req.headers.host) {
+        return res.status(403).json({ error: "Origin rejected" });
+      }
+    } catch {
+      return res.status(403).json({ error: "Origin rejected" });
+    }
+  }
   next();
 });
 function valid(req) {
@@ -51,8 +54,16 @@ app.get("/session", (req, res) =>
   res.status(valid(req) ? 200 : 401).json({ authenticated: !!valid(req) }),
 );
 app.post("/login", (req, res) => {
-  const ip = req.socket.remoteAddress,
-    now = Date.now();
+  const cfIp = String(req.headers["cf-connecting-ip"] || "").trim();
+  const realIp = String(req.headers["x-real-ip"] || "").trim();
+  const xff = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  const ip = cfIp || realIp || xff || req.socket.remoteAddress || "127.0.0.1";
+  const now = Date.now();
+  if (attempts.size > 2000) {
+    for (const [k, v] of attempts) {
+      if (now - v.time > 600000) attempts.delete(k);
+    }
+  }
   let attempt = attempts.get(ip);
   if (!attempt || now - attempt.time > 600000)
     attempt = { time: now, count: 0 };
@@ -65,9 +76,11 @@ app.post("/login", (req, res) => {
     return res.status(401).json({ error: "Kata sandi salah." });
   const token = randomBytes(32).toString("base64url");
   sessions.set(token, now + 8 * 3600000);
+  const proto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim();
+  const isHttps = req.secure || proto === "https";
   res.setHeader(
     "Set-Cookie",
-    `lunar_session=${token}; HttpOnly; SameSite=Strict; Path=/api/lunar; Max-Age=28800${req.secure ? "; Secure" : ""}`,
+    `lunar_session=${token}; HttpOnly; SameSite=Strict; Path=/api/lunar; Max-Age=28800${isHttps ? "; Secure" : ""}`,
   );
   res.json({ ok: true });
 });

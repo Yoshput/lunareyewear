@@ -7,10 +7,29 @@
 
 import crypto from "crypto";
 
-const CAPTCHA_SECRET =
-  process.env.ADMIN_SESSION_SECRET ||
-  process.env.NEXTAUTH_SECRET ||
-  "lunar-security-salt-2026-c4ptch4-k3y";
+const gCaptcha = globalThis as unknown as {
+  __lunarCaptchaSecret?: string;
+  __lunarCaptchaWarned?: boolean;
+};
+
+function getCaptchaSecret(): string {
+  const envSecret =
+    process.env.ADMIN_SESSION_SECRET?.trim() ||
+    process.env.NEXTAUTH_SECRET?.trim() ||
+    process.env.CAPTCHA_SECRET?.trim();
+  if (envSecret) return envSecret;
+
+  if (!gCaptcha.__lunarCaptchaSecret) {
+    gCaptcha.__lunarCaptchaSecret = crypto.randomBytes(32).toString("hex");
+    if (process.env.NODE_ENV === "production" && !gCaptcha.__lunarCaptchaWarned) {
+      gCaptcha.__lunarCaptchaWarned = true;
+      console.warn(
+        "[security] ADMIN_SESSION_SECRET is not set; using an ephemeral random CAPTCHA key for this process.",
+      );
+    }
+  }
+  return gCaptcha.__lunarCaptchaSecret;
+}
 
 const EXPIRATION_MS = 30 * 60 * 1000; // 30 minutes (graceful window for human admins)
 
@@ -59,7 +78,7 @@ export function generateCaptcha(): CaptchaChallenge {
   // Create HMAC signature
   const payload = `${answer.toLowerCase()}:${now}`;
   const hmac = crypto
-    .createHmac("sha256", CAPTCHA_SECRET)
+    .createHmac("sha256", getCaptchaSecret())
     .update(payload)
     .digest("hex");
 
@@ -104,7 +123,7 @@ export function verifyCaptcha(
   const cleanAnswer = submittedAnswer.trim().toLowerCase();
   const payload = `${cleanAnswer}:${timestamp}`;
   const calculatedHmac = crypto
-    .createHmac("sha256", CAPTCHA_SECRET)
+    .createHmac("sha256", getCaptchaSecret())
     .update(payload)
     .digest("hex");
 
