@@ -1725,27 +1725,95 @@ button:disabled {
   gap: 16px;
 }
 .member-card-3d-wrap {
-  width: min(430px, 100%);
-  aspect-ratio: 1.586 / 1;
-  perspective: 1200px;
+  position: relative;
+  width: min(460px, 100%);
+  aspect-ratio: 1063 / 650;
+  perspective: 1300px;
   cursor: pointer;
+  animation: memberFloat 5.2s ease-in-out infinite;
+}
+.member-card-3d-wrap.is-interacting {
+  animation-play-state: paused;
+}
+@keyframes memberFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
 }
 .member-card-3d {
   position: relative;
+  z-index: 2;
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.member-card-3d-wrap.is-interacting .member-card-3d {
+  transition: transform 0.14s ease-out;
 }
 .member-face {
   position: absolute;
   inset: 0;
-  border-radius: 22px;
+  border-radius: 18px;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 32px 68px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 28px 60px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+.member-front-art,
+.member-back-art {
+  background: #ffffff;
+}
+.member-back-art {
+  transform: rotateY(180deg);
+}
+.member-front-art img,
+.member-back-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+}
+.member-card-shadow {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: -24px;
+  height: 28px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(23, 105, 255, 0.42) 0%, rgba(0, 0, 0, 0.35) 45%, transparent 74%);
+  filter: blur(12px);
+  pointer-events: none;
+  z-index: 1;
+}
+.member-flip-btn {
+  margin-top: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  font-family: "Inter", sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.member-flip-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(147, 197, 253, 0.5);
+  transform: translateY(-1px);
 }
 .member-front {
   background: linear-gradient(135deg, #0f1f3d 0%, #091326 48%, #162b52 100%);

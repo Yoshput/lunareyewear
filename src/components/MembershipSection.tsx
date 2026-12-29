@@ -1,5 +1,12 @@
 import { useRef, useState } from "react";
-import { Droplets, ShieldCheck, Wrench, Percent, ArrowUpRight } from "lucide-react";
+import {
+  Droplets,
+  ShieldCheck,
+  Wrench,
+  Percent,
+  ArrowUpRight,
+  RotateCw,
+} from "lucide-react";
 import { useLanguage } from "../i18n/context";
 import { whatsappUrl } from "../business";
 
@@ -29,40 +36,49 @@ const BENEFITS = [
 export default function MembershipSection() {
   const { language } = useLanguage();
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const [tilt, setTilt] = useState({ rx: 6, ry: -10, gx: 35, gy: 30 });
+  const [tilt, setTilt] = useState({ rx: 5, ry: -10, gx: 36, gy: 28, active: false });
   const [flipped, setFlipped] = useState(false);
 
   const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = cardRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const px = (e.clientX - rect.left) / rect.width;
-    const py = (e.clientY - rect.top) / rect.height;
+    const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
     setTilt({
-      rx: (0.5 - py) * 20,
-      ry: (px - 0.5) * 24,
+      rx: (0.5 - py) * 24,
+      ry: (px - 0.5) * 28,
       gx: Math.round(px * 100),
       gy: Math.round(py * 100),
+      active: true,
     });
   };
 
   const handleLeave = () => {
-    setTilt({ rx: 6, ry: -10, gx: 35, gy: 30 });
+    setTilt({ rx: 5, ry: -10, gx: 36, gy: 28, active: false });
   };
+
+  const transformStyle = tilt.active
+    ? `rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${((flipped ? 180 : 0) + tilt.ry).toFixed(2)}deg) translateZ(12px)`
+    : `rotateX(5deg) rotateY(${flipped ? 170 : -10}deg)`;
 
   return (
     <section id="membership" className="membership section">
       <div className="membership-inner">
-        {/* Left: Interactive 3D Luxury Privilege Card */}
+        {/* Left: Interactive 3D Official Lunar Member Card */}
         <div className="membership-card-stage">
           <div
             ref={cardRef}
-            className="member-card-3d-wrap"
+            className={`member-card-3d-wrap${tilt.active ? " is-interacting" : ""}`}
             onPointerMove={handleMove}
             onPointerLeave={handleLeave}
             onClick={() => setFlipped((v) => !v)}
             role="button"
             tabIndex={0}
-            aria-label="Kartu Membership Lunar Eyewear 3D - klik untuk membalik kartu"
+            aria-label={
+              flipped
+                ? "Kartu Membership Lunar Eyewear sisi belakang (nama & QR) - ketuk untuk melihat sisi depan"
+                : "Kartu Membership Lunar Eyewear sisi depan - ketuk untuk membalik kartu"
+            }
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
@@ -72,65 +88,63 @@ export default function MembershipSection() {
           >
             <div
               className={"member-card-3d" + (flipped ? " is-flipped" : "")}
-              style={{
-                transform: `rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${(flipped ? 180 : 0) + tilt.ry}deg)`,
-              }}
+              style={{ transform: transformStyle }}
             >
-              {/* Front Face */}
-              <div className="member-face member-front">
+              {/* Front Face: Official Lunar Astronaut Artwork */}
+              <div className="member-face member-front-art">
+                <img
+                  src="/images/membership/card-front.webp"
+                  alt="Kartu Member Lunar Eyewear sisi depan"
+                  draggable={false}
+                  loading="lazy"
+                  decoding="async"
+                />
                 <div
                   className="member-sheen"
+                  aria-hidden="true"
                   style={{
-                    background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.28) 0%, rgba(147,197,253,0.14) 24%, transparent 62%)`,
+                    background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.34) 0%, rgba(147,197,253,0.16) 28%, transparent 62%)`,
                   }}
                 />
-                <div className="member-top">
-                  <div className="member-brand">
-                    <img src="/brand/favicon-box.png" alt="Lunar" />
-                    <div>
-                      <strong>LUNAR</strong>
-                      <span>PRIVILEGE</span>
-                    </div>
-                  </div>
-                  <span className="member-tier">BLACK · 2026</span>
-                </div>
-
-                <div className="member-chip-row">
-                  <span className="member-chip" aria-hidden="true" />
-                  <span className="member-nfc">LIFETIME CARE</span>
-                </div>
-
-                <div className="member-bottom">
-                  <div>
-                    <small>EXCLUSIVE MEMBER</small>
-                    <strong>LUNAR EYEWEAR</strong>
-                  </div>
-                  <span>UP TO 10% OFF</span>
-                </div>
               </div>
 
-              {/* Back Face */}
-              <div className="member-face member-back">
-                <div className="member-stripe" />
-                <div className="member-back-content">
-                  <small>HAK ISTIMEWA ANGGOTA</small>
-                  <ul>
-                    <li>Cuci kacamata gratis &amp; refill cleaner</li>
-                    <li>Gratis ganti nosepad</li>
-                    <li>Free penyetelan frame</li>
-                    <li>Diskon khusus hingga 10%</li>
-                  </ul>
-                  <p>Berlaku di seluruh layanan Lunar Eyewear · Indonesia</p>
-                </div>
+              {/* Back Face: Official Member Name & QR Artwork */}
+              <div className="member-face member-back-art">
+                <img
+                  src="/images/membership/card-back.webp"
+                  alt="Kartu Member Lunar Eyewear sisi belakang dengan kolom nama dan QR info"
+                  draggable={false}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div
+                  className="member-sheen"
+                  aria-hidden="true"
+                  style={{
+                    background: `radial-gradient(circle at ${100 - tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.3) 0%, rgba(147,197,253,0.14) 26%, transparent 60%)`,
+                  }}
+                />
               </div>
             </div>
+            <div className="member-card-shadow" aria-hidden="true" />
           </div>
 
-          <p className="member-hint">
-            {language === "id"
-              ? "Gerakkan kursor atau ketuk kartu untuk melihat sisi belakang."
-              : "Move cursor or tap card to flip."}
-          </p>
+          <button
+            type="button"
+            className="member-flip-btn"
+            onClick={() => setFlipped((v) => !v)}
+          >
+            <RotateCw size={14} aria-hidden="true" />
+            <span>
+              {flipped
+                ? language === "id"
+                  ? "Lihat sisi depan kartu"
+                  : "Show front side"
+                : language === "id"
+                  ? "Balik kartu (Nama & QR)"
+                  : "Flip card (Name & QR)"}
+            </span>
+          </button>
         </div>
 
         {/* Right: Exclusive Benefits List */}
