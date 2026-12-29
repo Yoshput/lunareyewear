@@ -22,9 +22,9 @@ export default function TegalFooter({ onContact }: Pick<Actions, "onContact">) {
               >
                 <img
                   className="official-logo"
-                  src="/brand/lunar-logo.png"
-                  width="150"
-                  height="150"
+                  src="/brand/lunar-logo.webp"
+                  width="124"
+                  height="70"
                   alt="Lunar Eyewear"
                 />
               </a>
@@ -138,9 +138,10 @@ export default function TegalFooter({ onContact }: Pick<Actions, "onContact">) {
         <figure className="tegal-footer-art">
           <img
             src="/images/tegal-footer.webp"
-            width="1600"
-            height="640"
+            width="1440"
+            height="576"
             loading="lazy"
+            decoding="async"
             alt={tr(
               "Editorial 3D illustration: Taman Poci Kota Tegal on the left, Tugu Poci Slawi on the right, with eyewear in the foreground.",
             )}

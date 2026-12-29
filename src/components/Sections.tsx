@@ -44,10 +44,10 @@ export function Header({ onBook }: Pick<Actions, "onBook">) {
             <a className="lunar-unified-logo" href="/" aria-label="Beranda Lunar Eyewear">
               <img
                 className="official-logo"
-                src="/brand/lunar-logo.png"
+                src="/brand/lunar-logo.webp"
                 alt="Lunar Eyewear"
-                width="150"
-                height="150"
+                width="160"
+                height="91"
               />
             </a>
 
@@ -163,10 +163,10 @@ export function Header({ onBook }: Pick<Actions, "onBook">) {
                 <a href="/" onClick={() => setOpen(false)} className="lunar-unified-logo">
                   <img
                     className="official-logo"
-                    src="/brand/lunar-logo.png"
+                    src="/brand/lunar-logo.webp"
                     alt="Lunar Eyewear"
                     width="120"
-                    height="120"
+                    height="68"
                   />
                 </a>
                 <button
@@ -512,7 +512,10 @@ export function Story() {
           className="story-store-photo"
           src="/images/gallery/amanda-lunar.webp"
           alt={tr("Amanda wearing Lunar Eyewear")}
+          width="566"
+          height="575"
           loading="lazy"
+          decoding="async"
         />
         <span className="art-caption">
           {tr("A REAL SPACE. YOUR OWN PERSPECTIVE.")}

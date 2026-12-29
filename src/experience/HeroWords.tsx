@@ -3,10 +3,10 @@ import { useContent } from "./content";
 
 const FALLBACK_WORDS = [
   "LUNAR EYEWEAR",
-  "UPGRADE GAYA",
-  "OPTIK TEGAL",
-  "LIHAT JERNIH",
-  "ESTETIK & RINGAN",
+  "LIHAT LEBIH JERNIH",
+  "STYLE TANPA BATAS",
+  "INDONESIA & DUNIA",
+  "RINGAN & MODERN",
 ];
 
 type Phase = "typing" | "holding" | "deleting" | "pausing";

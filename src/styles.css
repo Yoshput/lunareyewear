@@ -5,7 +5,7 @@
   font-synthesis: none;
   font-weight: 400;
   --ink: #0b1b35;
-  --muted: #687587;
+  --muted: #505e70;
   --line: #e0e3e3;
   --blue: #1769ff;
   --navy: #0b1b35;
@@ -19,7 +19,11 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   overflow-x: clip;
-  scrollbar-gutter: stable;
+}
+@media (min-width: 1024px) {
+  html {
+    scrollbar-gutter: stable;
+  }
 }
 body {
   margin: 0;
@@ -516,7 +520,7 @@ h2 {
 .demo-note {
   font-size: 10px !important;
   line-height: 1.7;
-  color: #68757a;
+  color: #526071;
 }
 .products > .demo-note {
   margin: -10px 0 25px;
@@ -644,7 +648,7 @@ h2 {
   margin-bottom: 25px;
 }
 .story-copy > p:not(.eyebrow) {
-  color: #687578;
+  color: #495765;
   font-size: 12px;
   margin-top: 22px;
 }
@@ -975,7 +979,7 @@ h2 {
   border-bottom: 1px solid #e5e8e7;
   font-size: 8px;
   letter-spacing: 2px;
-  color: #758180;
+  color: #4b5968;
 }
 .product-image {
   object-fit: contain;
@@ -1475,7 +1479,7 @@ html[lang="id"] .electric-copy h1 {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #687587;
+  color: #4f5d6e;
   white-space: nowrap;
 }
 .store-layout {
@@ -1575,7 +1579,7 @@ html[lang="id"] .electric-copy h1 {
   align-items: center;
   font-size: 10px;
   margin-top: 15px;
-  color: #687587;
+  color: #4f5d6e;
 }
 .store-actions {
   display: flex;
@@ -2430,12 +2434,15 @@ html[lang="id"] .electric-copy h1 {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: #1769ff;
+  color: #0d4fd1;
 }
 .tegal-footer-content h2 {
   font-size: clamp(22px, 2.4vw, 32px);
   line-height: 1.22;
   letter-spacing: -0.03em;
+}
+.tegal-footer-content h2 > span {
+  color: #0d52d6;
 }
 .tegal-footer-desc {
   font-size: 13px;
@@ -2490,7 +2497,7 @@ html[lang="id"] .electric-copy h1 {
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #687587;
+  color: #4f5d6e;
   margin-bottom: 12px;
 }
 .tegal-footer .footer-link-columns > div > a,
@@ -2510,7 +2517,7 @@ html[lang="id"] .electric-copy h1 {
 .tegal-footer-contact-note {
   font-size: 12px;
   line-height: 1.6;
-  color: #687587;
+  color: #4f5d6e;
   margin-bottom: 8px;
 }
 .tegal-footer-phone {
@@ -2545,7 +2552,7 @@ html[lang="id"] .electric-copy h1 {
   display: block;
   margin-top: 8px;
   font-size: 12px;
-  color: #687587;
+  color: #4f5d6e;
 }
 .tegal-footer .tegal-footer-art {
   width: 100%;
@@ -2581,13 +2588,14 @@ html[lang="id"] .electric-copy h1 {
 .tegal-footer .footer-bottom {
   border-top: 1px solid #dce4ee;
   margin-top: 0;
-  padding: 16px clamp(20px, 4.5%, 64px) calc(18px + env(safe-area-inset-bottom));
+  padding: 16px max(clamp(20px, 4.5%, 64px), env(safe-area-inset-left)) calc(18px + env(safe-area-inset-bottom));
+  padding-right: max(clamp(20px, 4.5%, 64px), env(safe-area-inset-right));
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
   font-size: 11px;
-  color: #687587;
+  color: #4f5d6e;
 }
 .tegal-footer .landmark-sources {
   max-width: 520px;

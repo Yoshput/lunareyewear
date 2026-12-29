@@ -1,5 +1,5 @@
 import HeroWords from "../experience/HeroWords";
-import HeroExhibition from "../components/HeroExhibition";
+import DeferredHeroExhibition from "../components/DeferredHeroExhibition";
 import SkyGallery from "../components/SkyGallery";
 import PromoHub from "../components/PromoHub";
 import MembershipSection from "../components/MembershipSection";
@@ -70,7 +70,7 @@ export default function QuietAtelier(a: Actions) {
                 </div>
               </>
             ) : (
-              <HeroExhibition />
+              <DeferredHeroExhibition />
             )}
           </div>
           <div className="hero-bottom">

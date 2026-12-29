@@ -1,5 +1,7 @@
 .site-live .collections,
 .site-live .products,
+.site-live .promo-hub,
+.site-live .membership,
 .site-live .story,
 .site-live .care,
 .site-live .lunar-reviews,
@@ -26,7 +28,8 @@
 .lunar-unified-header-inner {
   width: 100%;
   height: 100%;
-  padding: 0 48px;
+  padding-left: max(48px, env(safe-area-inset-left));
+  padding-right: max(48px, env(safe-area-inset-right));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -207,8 +210,8 @@
 }
 .button.stroke-cta {
   background: transparent;
-  color: #1769ff;
-  border: 1.5px solid #1769ff;
+  color: #0d52d6;
+  border: 1.5px solid #0d52d6;
   font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 12.5px;
   font-weight: 600;
@@ -221,20 +224,20 @@
     box-shadow 0.2s ease;
 }
 .button.stroke-cta:hover {
-  background: #1769ff;
+  background: #0d52d6;
   color: #ffffff;
-  box-shadow: 0 10px 24px rgba(23, 105, 255, 0.2);
+  box-shadow: 0 10px 24px rgba(13, 82, 214, 0.22);
 }
 .button.hero-book-cta {
-  background: #ea580c;
+  background: #c2410c;
   color: #ffffff;
-  border: 1.5px solid #ea580c;
+  border: 1.5px solid #c2410c;
   font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 12.5px;
   font-weight: 700;
   gap: 12px;
   padding: 13px 24px;
-  box-shadow: 0 10px 26px rgba(234, 88, 12, 0.34);
+  box-shadow: 0 10px 26px rgba(194, 65, 12, 0.34);
   transition:
     background-color 0.2s ease,
     border-color 0.2s ease,
@@ -242,10 +245,10 @@
     box-shadow 0.2s ease;
 }
 .button.hero-book-cta:hover {
-  background: #c2410c;
-  border-color: #c2410c;
+  background: #9a3412;
+  border-color: #9a3412;
   transform: translateY(-2px);
-  box-shadow: 0 14px 30px rgba(194, 65, 12, 0.42);
+  box-shadow: 0 14px 30px rgba(154, 52, 18, 0.42);
 }
 .button.hero-book-cta:active {
   transform: translateY(0);
@@ -332,18 +335,18 @@
   align-items: center;
   gap: 8px;
   margin-left: 8px;
-  padding: 0 0 6px;
-  border-bottom: 1.5px solid rgba(23, 105, 255, 0.45);
+  padding: 12px 0 10px;
+  border-bottom: 1.5px solid rgba(13, 82, 214, 0.45);
   font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 13px;
   font-weight: 600;
   line-height: 1;
-  color: #1769ff;
+  color: #0d52d6;
   white-space: nowrap;
   transition: border-color 0.18s ease, color 0.18s ease;
 }
 .lunar-unified-cta:hover {
-  border-bottom-color: #1769ff;
+  border-bottom-color: #0d52d6;
 }
 .lunar-unified-burger {
   display: none;
@@ -451,7 +454,8 @@
     height: 74px;
   }
   .lunar-unified-header-inner {
-    padding: 0 20px;
+    padding-left: max(20px, env(safe-area-inset-left));
+    padding-right: max(20px, env(safe-area-inset-right));
   }
   .lunar-unified-logo .official-logo {
     height: 38px;
@@ -855,7 +859,7 @@ button:disabled {
 .lunar-faq-head p {
   margin-top: 12px;
   font-size: 14px;
-  color: #687587;
+  color: #4f5d6e;
 }
 .rating-pill {
   display: inline-flex;
@@ -926,7 +930,7 @@ button:disabled {
 }
 .review-date {
   font-size: 11px;
-  color: #687587;
+  color: #4f5d6e;
 }
 .review-quote {
   font-size: 13.5px;
@@ -951,7 +955,7 @@ button:disabled {
 }
 .review-author span {
   font-size: 11px;
-  color: #687587;
+  color: #4f5d6e;
 }
 .review-source-tag {
   flex-shrink: 0;
@@ -1082,7 +1086,7 @@ button:disabled {
   font-family: "Inter", sans-serif;
   font-size: 12px;
   font-weight: 600;
-  color: #1769ff;
+  color: #0d4fd1;
   transition:
     background-color 0.2s,
     color 0.2s;
@@ -1469,9 +1473,29 @@ button:disabled {
   padding: 18px;
   animation: yearendFade 0.28s ease-out;
 }
+.hero-poster-stage {
+  min-height: clamp(240px, 34vw, 390px);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.hero-poster-img {
+  position: relative;
+  z-index: 2;
+  width: min(92%, 930px);
+  height: auto;
+  object-fit: contain;
+  animation: heroPosterFloat 5.2s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes heroPosterFloat {
+  0%, 100% { transform: translate3d(0, 4px, 0); }
+  50% { transform: translate3d(0, -10px, 0); }
+}
 .yearend-modal {
   position: relative;
   width: min(440px, 100%);
+  max-height: 92vh;
   max-height: 92dvh;
   overflow: hidden;
   border-radius: 24px;
@@ -1699,6 +1723,7 @@ button:disabled {
 .sky-gallery-sticky {
   position: sticky;
   top: 0;
+  height: 100vh;
   height: 100dvh;
   width: 100%;
   overflow: hidden;
@@ -2517,7 +2542,7 @@ button:disabled {
 /* ── Optik Tunggal-Style Edge-Docked Floating WhatsApp Button ── */
 .lunar-wa-dock {
   position: fixed;
-  right: 0;
+  right: env(safe-area-inset-right, 0px);
   bottom: calc(82px + env(safe-area-inset-bottom));
   z-index: 45;
   display: inline-flex;

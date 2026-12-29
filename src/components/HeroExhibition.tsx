@@ -336,12 +336,12 @@ export default function HeroExhibition() {
     };
 
     const activeIds = isMobileInit
-      ? [4, 2, 1, 0] // skip 9.1MB model on mobile for fast & smooth 60fps
-      : [4, 2, 1, 0, 3];
+      ? [1, 2, 4, 0] // lightest first (134KB, 780KB), skip 9.1MB/2.7MB on mobile
+      : [1, 2, 4, 0, 3];
     activeIds.forEach((idx, orderPos) => {
       window.setTimeout(() => {
         if (!disposed) startLoad(idx);
-      }, orderPos < 2 ? 0 : orderPos * 180);
+      }, orderPos === 0 ? 0 : orderPos * 260);
     });
 
     // Animation state
@@ -534,6 +534,7 @@ export default function HeroExhibition() {
         dragRef.current.hovered = false;
         handlePointerEnd();
       }}
+      role="region"
       aria-roledescription="carousel"
       aria-label={
         language === "id"

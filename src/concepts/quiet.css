@@ -1,5 +1,6 @@
 .quiet-hero {
-  padding: 28px clamp(20px, 5vw, 76px) 34px;
+  padding: 28px max(clamp(20px, 5vw, 76px), env(safe-area-inset-left)) 34px;
+  padding-right: max(clamp(20px, 5vw, 76px), env(safe-area-inset-right));
   background: #f9fafc;
 }
 .site-live .quiet-hero {
@@ -41,7 +42,7 @@
 }
 .quiet-title > p {
   font-size: 11px;
-  color: #6b7773;
+  color: #4b5968;
   padding-bottom: 10px;
 }
 .quiet-visual {

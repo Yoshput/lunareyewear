@@ -27,35 +27,35 @@ const OFFICIAL_PROMOS: PromoItem[] = [
     slug: "undian-akhir-tahun",
     title: "Undian Akhir Tahun Lunar",
     category: "spesial",
-    bannerImage: "/images/promos/undian-akhir-tahun.webp",
+    bannerImage: "/images/promos/undian-akhir-tahun-card.webp",
   },
   {
     id: "lunar-mahasiswa-30-2026",
     slug: "promo-mahasiswa-pelajar-30",
     title: "Promo Spesial Mahasiswa & Pelajar",
     category: "spesial mingguan",
-    bannerImage: "/images/promos/promo-mahasiswa-30.webp",
+    bannerImage: "/images/promos/promo-mahasiswa-30-card.webp",
   },
   {
     id: "lunar-clearance-50-2026",
     slug: "clearance-sale-50",
     title: "Clearance Sale - Diskon 50% Frame",
     category: "harian spesial",
-    bannerImage: "/images/promos/clearance-sale-50.webp",
+    bannerImage: "/images/promos/clearance-sale-50-card.webp",
   },
   {
     id: "lunar-essential-visculo-2026",
     slug: "promo-essential-visculo-desember",
     title: "Potongan Harga Lensa Hingga Rp 800.000",
     category: "bulanan",
-    bannerImage: "/images/promos/promo-essential-visculo.webp",
+    bannerImage: "/images/promos/promo-essential-visculo-card.webp",
   },
   {
     id: "lunar-hoya-visupro-rx3-2026",
     slug: "promo-hoya-visupro-rx3",
     title: "Promo Hoya VisuPro RX3",
     category: "bulanan",
-    bannerImage: "/images/promos/promo-hoya-visupro-rx3.webp",
+    bannerImage: "/images/promos/promo-hoya-visupro-rx3-card.webp",
   },
   {
     id: "lunar-antifog-desember-2026",
@@ -144,6 +144,8 @@ export default function PromoHub() {
                     <img
                       src={item.bannerImage}
                       alt={item.title}
+                      width="720"
+                      height="960"
                       loading="lazy"
                       decoding="async"
                     />

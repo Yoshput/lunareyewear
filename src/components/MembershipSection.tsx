@@ -134,6 +134,8 @@ export default function MembershipSection() {
                 <img
                   src="/images/membership/card-front.webp"
                   alt="Kartu Member Lunar Eyewear sisi depan"
+                  width="1063"
+                  height="650"
                   draggable={false}
                   loading="lazy"
                   decoding="async"
@@ -153,6 +155,8 @@ export default function MembershipSection() {
                 <img
                   src="/images/membership/card-back.webp"
                   alt="Kartu Member Lunar Eyewear sisi belakang dengan kolom nama dan QR info"
+                  width="1063"
+                  height="650"
                   draggable={false}
                   loading="lazy"
                   decoding="async"
@@ -195,7 +199,11 @@ export default function MembershipSection() {
               type="button"
               className={`member-auto-btn${autoPlay ? " active" : ""}`}
               onClick={() => setAutoPlay((v) => !v)}
-              aria-label={autoPlay ? "Jeda putar otomatis kartu" : "Aktifkan putar otomatis kartu"}
+              aria-label={
+                autoPlay
+                  ? "Auto - jeda putar otomatis kartu"
+                  : "Paused - aktifkan putar otomatis kartu"
+              }
               title={autoPlay ? "Jeda auto-flip" : "Putar otomatis"}
             >
               {autoPlay ? <Pause size={13} /> : <Play size={13} />}

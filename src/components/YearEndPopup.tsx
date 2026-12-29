@@ -66,6 +66,9 @@ export default function YearEndPopup() {
           <img
             src="/images/promos/undian-akhir-tahun.webp"
             alt="Undian Akhir Tahun Lunar Eyewear - 1 November sampai 31 Desember 2026"
+            width="1200"
+            height="1500"
+            decoding="async"
           />
         </a>
 

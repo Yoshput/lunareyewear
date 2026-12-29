@@ -31,13 +31,16 @@ export default function StoreLocation() {
           <button
             className="store-feature"
             onClick={() => setExpanded(true)}
-            aria-label={tr("Enlarge store photo")}
+            aria-label={`0${active + 1} / 04 - ${tr("Enlarge store photo")}`}
           >
             <img
               key={photo.src}
               src={photo.src}
               alt={tr(photo.alt)}
+              width="960"
+              height="1200"
               loading="lazy"
+              decoding="async"
             />
             <span className="photo-badge">
               <span>0{active + 1} / 04</span>
@@ -48,11 +51,11 @@ export default function StoreLocation() {
             {storePhotos.map((p, i) => (
               <button
                 key={p.src}
-                aria-label={tr(p.caption)}
+                aria-label={`0${i + 1} - ${tr(p.caption)}`}
                 aria-pressed={active === i}
                 onClick={() => setActive(i)}
               >
-                <img src={p.src} alt="" loading="lazy" />
+                <img src={p.src} alt="" width="160" height="120" loading="lazy" decoding="async" />
                 <span>0{i + 1}</span>
               </button>
             ))}
@@ -127,6 +130,8 @@ export default function StoreLocation() {
           <img
             src="/images/promos/jam-operasional-nataru.webp"
             alt="Poster info jam operasional spesial tahun baru 2026/2027 Lunar Eyewear"
+            width="640"
+            height="855"
             loading="lazy"
             decoding="async"
           />

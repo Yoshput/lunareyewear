@@ -281,11 +281,11 @@ async function main() {
         res.setHeader("X-Content-Type-Options", "nosniff");
         if (/\.glb$/i.test(filePath)) {
           res.setHeader("Content-Type", "model/gltf-binary");
-          res.setHeader("Cache-Control", "public, max-age=604800, immutable");
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
         } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
           res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-        } else if (/\.(webp|png|jpe?g|avif|woff2?)$/i.test(filePath)) {
-          res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
+        } else if (/\.(webp|png|jpe?g|avif|woff2?|svg)$/i.test(filePath)) {
+          res.setHeader("Cache-Control", "public, max-age=31536000, stale-while-revalidate=86400");
         }
       },
     }),

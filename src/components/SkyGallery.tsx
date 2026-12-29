@@ -15,6 +15,8 @@ interface SkyCard {
   size: "portrait" | "wide" | "square";
   featured?: boolean;
   tiltDir: number;
+  w: number;
+  h: number;
 }
 
 const SKY_CARDS: SkyCard[] = [
@@ -31,6 +33,8 @@ const SKY_CARDS: SkyCard[] = [
     size: "portrait",
     featured: true,
     tiltDir: 0,
+    w: 566,
+    h: 575,
   },
   {
     id: "mirror-sky",
@@ -44,6 +48,8 @@ const SKY_CARDS: SkyCard[] = [
     depthOffset: 0.16,
     size: "portrait",
     tiltDir: 1,
+    w: 640,
+    h: 854,
   },
   {
     id: "hall-sky",
@@ -57,6 +63,8 @@ const SKY_CARDS: SkyCard[] = [
     depthOffset: 0.28,
     size: "portrait",
     tiltDir: -1,
+    w: 640,
+    h: 854,
   },
   {
     id: "cashier-sky",
@@ -70,6 +78,8 @@ const SKY_CARDS: SkyCard[] = [
     depthOffset: 0.4,
     size: "square",
     tiltDir: 1,
+    w: 640,
+    h: 854,
   },
   {
     id: "wall-sky",
@@ -83,6 +93,8 @@ const SKY_CARDS: SkyCard[] = [
     depthOffset: 0.5,
     size: "wide",
     tiltDir: -1,
+    w: 680,
+    h: 510,
   },
 ];
 
@@ -92,25 +104,33 @@ export default function SkyGallery() {
   const cardRefs = useRef<(HTMLAnchorElement | null)[]>([]);
 
   useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
     let raf = 0;
+    let inView = false;
     let smoothProgress = 0;
     let mouseX = 0;
     let mouseY = 0;
     let smoothMx = 0;
     let smoothMy = 0;
+    let initialized = false;
 
     const getTargetProgress = () => {
-      const section = sectionRef.current;
-      if (!section) return 0;
       const rect = section.getBoundingClientRect();
       const vh = window.innerHeight || 800;
       const totalScroll = Math.max(1, section.offsetHeight - vh);
       return Math.max(0, Math.min(1, -rect.top / totalScroll));
     };
 
-    const tick = () => {
+    const renderFrame = () => {
       const target = getTargetProgress();
-      smoothProgress += (target - smoothProgress) * 0.085;
+      if (!initialized) {
+        smoothProgress = target;
+        initialized = true;
+      } else {
+        smoothProgress += (target - smoothProgress) * 0.085;
+      }
       smoothMx += (mouseX - smoothMx) * 0.06;
       smoothMy += (mouseY - smoothMy) * 0.06;
 
@@ -124,7 +144,6 @@ export default function SkyGallery() {
         const start = c.depthOffset * 0.58;
         const end = Math.min(1, start + 0.5);
         const local = Math.max(0, Math.min(1, (smoothProgress - start) / (end - start)));
-        // Smooth ease-out quint for silky emergence out of the sky
         const eased = 1 - Math.pow(1 - local, 4);
 
         const z = -680 + eased * 780;
@@ -149,19 +168,52 @@ export default function SkyGallery() {
         el.style.pointerEvents = local > 0.2 ? "auto" : "none";
       }
 
-      raf = requestAnimationFrame(tick);
+      const settled =
+        Math.abs(target - smoothProgress) < 0.001 &&
+        Math.abs(mouseX - smoothMx) < 0.002 &&
+        Math.abs(mouseY - smoothMy) < 0.002;
+
+      if (inView && !settled && !document.hidden) {
+        raf = requestAnimationFrame(renderFrame);
+      } else {
+        raf = 0;
+      }
     };
+
+    const kick = () => {
+      if (!raf && inView && !document.hidden) {
+        raf = requestAnimationFrame(renderFrame);
+      }
+    };
+
+    // Draw initial state once cleanly
+    renderFrame();
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        inView = entries.some((e) => e.isIntersecting);
+        if (inView) kick();
+      },
+      { rootMargin: "200px 0px", threshold: 0 },
+    );
+    io.observe(section);
 
     const onPointerMove = (e: PointerEvent) => {
+      if (!inView || window.innerWidth < 768) return;
       mouseX = (e.clientX / (window.innerWidth || 1) - 0.5) * 2;
       mouseY = (e.clientY / (window.innerHeight || 1) - 0.5) * 2;
+      kick();
     };
 
+    window.addEventListener("scroll", kick, { passive: true });
+    window.addEventListener("resize", kick, { passive: true });
     window.addEventListener("pointermove", onPointerMove, { passive: true });
-    raf = requestAnimationFrame(tick);
 
     return () => {
-      cancelAnimationFrame(raf);
+      if (raf) cancelAnimationFrame(raf);
+      io.disconnect();
+      window.removeEventListener("scroll", kick);
+      window.removeEventListener("resize", kick);
       window.removeEventListener("pointermove", onPointerMove);
     };
   }, []);
@@ -205,7 +257,14 @@ export default function SkyGallery() {
               style={{ top: `${card.y}%`, left: "50%" }}
             >
               <div className="sky-card-media">
-                <img src={card.src} alt={card.alt} loading="lazy" decoding="async" />
+                <img
+                  src={card.src}
+                  alt={card.alt}
+                  width={card.w}
+                  height={card.h}
+                  loading="lazy"
+                  decoding="async"
+                />
               </div>
               <div className="sky-card-meta">
                 <div>
