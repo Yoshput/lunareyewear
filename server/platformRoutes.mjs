@@ -37,7 +37,10 @@ export const PLATFORM_PREFIXES = [
 
 export function isPlatformPath(rawUrl = "") {
   const pathname = rawUrl.split("?")[0] || "/";
-  if (pathname.startsWith("/glasses/glb/")) {
+  if (
+    pathname.startsWith("/glasses/glb/") ||
+    pathname.startsWith("/glasses/forge3dassets/")
+  ) {
     return false;
   }
   if (pathname.startsWith("/api/") && !pathname.startsWith("/api/lunar")) {

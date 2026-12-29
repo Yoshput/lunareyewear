@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { ArrowUpRight } from "lucide-react";
 import { useLanguage } from "../i18n/context";
@@ -11,8 +12,7 @@ interface GlbFrameItem {
   shapeId: string;
   shapeEn: string;
   material: string;
-  url?: string;
-  procedural?: "cat-eye";
+  url: string;
   href: string;
   /** Optional extra yaw in radians if model exported sideways/backwards */
   baseYaw?: number;
@@ -42,8 +42,8 @@ const GLB_FRAMES: GlbFrameItem[] = [
     name: "Lunar Cat-Eye",
     shapeId: "Cat-Eye",
     shapeEn: "Cat-Eye",
-    material: "3D Model · Winged acetate",
-    procedural: "cat-eye",
+    material: "3D Model · Pastel acetate",
+    url: "/glasses/forge3dassets/cateye-pastel-v2.glb",
     href: "/katalog",
   },
   {
@@ -65,112 +65,6 @@ const GLB_FRAMES: GlbFrameItem[] = [
     href: "/katalog",
   },
 ];
-
-function buildCatEye3DModel(): THREE.Group {
-  const root = new THREE.Group();
-
-  const acetateMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color("#131d2e"),
-    roughness: 0.16,
-    metalness: 0.08,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.08,
-    envMapIntensity: 1.35,
-  });
-  const goldMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color("#d4af6a"),
-    roughness: 0.22,
-    metalness: 0.9,
-    envMapIntensity: 1.4,
-  });
-  const lensMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color("#cfe0ff"),
-    roughness: 0.04,
-    metalness: 0.12,
-    transparent: true,
-    opacity: 0.2,
-    depthWrite: false,
-    envMapIntensity: 1.5,
-  });
-
-  const makeRim = (side: 1 | -1) => {
-    const outer = new THREE.Shape();
-    outer.moveTo(side * 0.16, 0.16);
-    outer.bezierCurveTo(side * 0.36, 0.26, side * 0.78, 0.31, side * 1.18, 0.43);
-    outer.bezierCurveTo(side * 1.32, 0.47, side * 1.34, 0.34, side * 1.24, 0.18);
-    outer.bezierCurveTo(side * 1.18, -0.02, side * 1.07, -0.34, side * 0.78, -0.44);
-    outer.bezierCurveTo(side * 0.45, -0.52, side * 0.24, -0.34, side * 0.18, -0.1);
-    outer.bezierCurveTo(side * 0.15, 0.02, side * 0.13, 0.12, side * 0.16, 0.16);
-
-    const hole = new THREE.Path();
-    hole.moveTo(side * 0.28, 0.09);
-    hole.bezierCurveTo(side * 0.44, 0.18, side * 0.78, 0.22, side * 1.04, 0.25);
-    hole.bezierCurveTo(side * 1.1, 0.12, side * 1.02, -0.22, side * 0.76, -0.33);
-    hole.bezierCurveTo(side * 0.48, -0.41, side * 0.32, -0.25, side * 0.28, -0.05);
-    hole.lineTo(side * 0.28, 0.09);
-    outer.holes.push(hole);
-
-    const geo = new THREE.ExtrudeGeometry(outer, {
-      depth: 0.09,
-      bevelEnabled: true,
-      bevelThickness: 0.026,
-      bevelSize: 0.022,
-      bevelSegments: 4,
-      curveSegments: 24,
-    });
-    geo.translate(0, 0, -0.045);
-    const rimMesh = new THREE.Mesh(geo, acetateMat);
-
-    // Clear anti-reflective lens fitted into the inner aperture
-    const lensShape = new THREE.Shape();
-    lensShape.moveTo(side * 0.28, 0.09);
-    lensShape.bezierCurveTo(side * 0.44, 0.18, side * 0.78, 0.22, side * 1.04, 0.25);
-    lensShape.bezierCurveTo(side * 1.1, 0.12, side * 1.02, -0.22, side * 0.76, -0.33);
-    lensShape.bezierCurveTo(side * 0.48, -0.41, side * 0.32, -0.25, side * 0.28, -0.05);
-    const lensGeo = new THREE.ShapeGeometry(lensShape, 24);
-    lensGeo.translate(0, 0, 0.012);
-    const lensMesh = new THREE.Mesh(lensGeo, lensMat);
-
-    // Signature gold corner rivets (double pin on winged corner)
-    const pinGeo = new THREE.BoxGeometry(0.085, 0.024, 0.025);
-    const pinTop = new THREE.Mesh(pinGeo, goldMat);
-    pinTop.position.set(side * 1.16, 0.31, 0.068);
-    pinTop.rotation.z = side * 0.24;
-
-    // Swept sculpted temple arm
-    const templeCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(side * 1.24, 0.26, -0.05),
-      new THREE.Vector3(side * 1.32, 0.24, -0.58),
-      new THREE.Vector3(side * 1.32, 0.2, -1.25),
-      new THREE.Vector3(side * 1.26, -0.05, -1.78),
-    ]);
-    const templeGeo = new THREE.TubeGeometry(templeCurve, 24, 0.044, 10, false);
-    const templeMesh = new THREE.Mesh(templeGeo, acetateMat);
-
-    // Gold hinge accent
-    const hingeGeo = new THREE.BoxGeometry(0.08, 0.075, 0.09);
-    const hingeMesh = new THREE.Mesh(hingeGeo, goldMat);
-    hingeMesh.position.set(side * 1.22, 0.26, -0.06);
-
-    const sideGroup = new THREE.Group();
-    sideGroup.add(rimMesh, lensMesh, pinTop, templeMesh, hingeMesh);
-    return sideGroup;
-  };
-
-  // Sculpted keyhole nose bridge
-  const bridgeCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.22, 0.08, 0.01),
-    new THREE.Vector3(0, 0.14, 0.03),
-    new THREE.Vector3(0.22, 0.08, 0.01),
-  ]);
-  const bridgeMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(bridgeCurve, 16, 0.052, 12, false),
-    acetateMat,
-  );
-
-  root.add(makeRim(1), makeRim(-1), bridgeMesh);
-  return root;
-}
 
 const TAU = Math.PI * 2;
 const PAUSE_MS = 1200; // calm 1.2s pause at center
@@ -339,22 +233,13 @@ export default function HeroExhibition() {
     });
 
     const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
     let disposed = false;
     let loaded = 0;
 
     // Load lightest GLBs first so the 3D scene appears fast, then heavy PBR models
     const startLoad = (idx: number) => {
       const item = GLB_FRAMES[idx];
-      if (item.procedural === "cat-eye") {
-        const catEye = buildCatEye3DModel();
-        const normalized = normalizeModel(catEye, 3.08, item.baseYaw || 0);
-        slots[idx].modelHolder.add(normalized);
-        slots[idx].loaded = true;
-        loaded += 1;
-        setLoadedCount(loaded);
-        return;
-      }
-      if (!item.url) return;
       loader.load(
         item.url,
         (gltf) => {
@@ -375,10 +260,44 @@ export default function HeroExhibition() {
                   std.name === "Glasses_glass" ||
                   std.name === "Material.004" ||
                   std.name === "Lenses" ||
+                  std.name === "Optical glass" ||
                   /fingerprint/i.test(std.name) ||
                   /\blens\b/i.test(std.name);
 
-                if (isLens) {
+                // Mobile-smooth PBR reflections for Forge3D Cat-Eye: replace expensive
+                // KHR_materials_transmission full-screen pass with crisp clearcoat + alpha.
+                if (item.id === "cat-eye-3d") {
+                  const phys = m as THREE.MeshPhysicalMaterial;
+                  if ("transmission" in phys) phys.transmission = 0;
+                  if (isLens) {
+                    phys.transparent = true;
+                    phys.opacity = 0.16;
+                    phys.color.set("#e6f0ff");
+                    phys.roughness = 0.03;
+                    phys.metalness = 0.12;
+                    phys.clearcoat = 1.0;
+                    phys.clearcoatRoughness = 0.02;
+                    phys.envMapIntensity = 1.75;
+                    phys.depthWrite = false;
+                  } else if (std.name === "Nose pad") {
+                    phys.transparent = true;
+                    phys.opacity = 0.65;
+                    phys.roughness = 0.12;
+                    phys.clearcoat = 0.85;
+                    phys.envMapIntensity = 1.25;
+                  } else if (/hinge|screw|core|recess/i.test(std.name)) {
+                    phys.envMapIntensity = 1.6;
+                  } else {
+                    // Frame, Edge, Temple_L, Temple_R: glossy translucent pastel acetate
+                    phys.transparent = true;
+                    phys.opacity = 0.9;
+                    phys.roughness = 0.08;
+                    phys.clearcoat = 1.0;
+                    phys.clearcoatRoughness = 0.05;
+                    phys.envMapIntensity = 1.5;
+                  }
+                  phys.needsUpdate = true;
+                } else if (isLens) {
                   std.map = null;
                   std.transparent = true;
                   std.opacity = item.id === "atelier-pbr" ? 0.48 : 0.14;
@@ -390,11 +309,7 @@ export default function HeroExhibition() {
                   std.needsUpdate = true;
                 } else {
                   if ("envMapIntensity" in std) std.envMapIntensity = 1.05;
-                  if (item.id === "metal-round" && std.name === "Metal") {
-                    std.color.set("#334155");
-                    std.roughness = 0.22;
-                    std.metalness = 0.86;
-                  } else if (item.id === "minimal-frame" && std.name === "Glasses_frame") {
+                  if (item.id === "minimal-frame" && std.name === "Glasses_frame") {
                     std.color.set("#4a3222");
                     std.roughness = 0.24;
                     std.metalness = 0.12;
