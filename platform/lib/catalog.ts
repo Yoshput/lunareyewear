@@ -1,4 +1,5 @@
-import { PREMIUM_FRAMES, PREMIUM_SERIES_META } from "./premiumCollection";
+import { findPremiumFrame, PREMIUM_FRAMES, PREMIUM_SERIES_META } from "./premiumCollection";
+import type { MarketplaceProduct } from "./marketplace/types";
 
 export interface ProductColorVariant {
   name: string;
@@ -37,6 +38,26 @@ export interface CatalogItem {
   description: string;
   style?: string;
   glassesId?: string;
+}
+
+/** Apply current media approval to old CMS rows without changing stored products. */
+export function publicCatalogItem<T extends CatalogItem | MarketplaceProduct>(item: T): T {
+  const frame = findPremiumFrame(item.sku) ?? findPremiumFrame(item.arAssetId) ?? findPremiumFrame(item.glassesId);
+  if (!frame || frame.tryOnId) return item;
+  const photo = (url: string) => url.includes(`/catalog/valutton-${frame.valuttonId}.`) ||
+    url.includes(`/catalog/valutton-${frame.valuttonId}-tex.`) ? frame.heroImage : url;
+  return {
+    ...item,
+    ...("image" in item && { image: photo(item.image || frame.heroImage) }),
+    ...("variants" in item && {
+      variants: item.variants?.map(variant => variant.image ? { ...variant, image: photo(variant.image) } : variant),
+    }),
+    coverImage: photo(item.coverImage || frame.heroImage),
+    images: Array.from(new Set((item.images ?? []).map(photo))),
+    colors: item.colors?.map(color => color.image ? { ...color, image: photo(color.image) } : color),
+    arAssetId: undefined,
+    glassesId: undefined,
+  };
 }
 
 export interface CatalogCollection {

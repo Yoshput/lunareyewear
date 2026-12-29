@@ -1,5 +1,5 @@
 // Single source of truth for the Premium Frame Collection 2026 (from Katalog Frame Premium.pdf).
-// Paired 1-to-1 with the cleaned studio white-background AR/3D Try-On frames in lib/valutton.ts.
+// Only approved frames are paired with a model in lib/valutton.ts via tryOnId.
 
 export interface PremiumFrameColor {
   name: string;

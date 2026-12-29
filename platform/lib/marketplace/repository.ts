@@ -1,4 +1,5 @@
 import { readStore, writeStore } from "@/lib/db/storage";
+import { publicCatalogItem } from "@/lib/catalog";
 import { addAuditLog } from "@/lib/db/repository";
 
 import {
@@ -318,7 +319,7 @@ export async function getMarketplaceProducts(
     list = list.slice(start, start + options.limit);
   }
 
-  return { products: list, total };
+  return { products: list.map(publicCatalogItem), total };
 }
 
 export async function getMarketplaceProductBySlug(
@@ -326,21 +327,21 @@ export async function getMarketplaceProductBySlug(
 ): Promise<MarketplaceProduct | null> {
   const list = (await commerce()).products.filter(p => p.isMarketplaceEligible);
   const cleanSlug = slugify(slug);
-  return (
-    list.find(
-      (p) =>
-        p.slug === cleanSlug ||
-        slugify(p.name) === cleanSlug ||
-        p.id.toLowerCase() === slug.toLowerCase()
-    ) || null
+  const product = list.find(
+    (p) =>
+      p.slug === cleanSlug ||
+      slugify(p.name) === cleanSlug ||
+      p.id.toLowerCase() === slug.toLowerCase()
   );
+  return product ? publicCatalogItem(product) : null;
 }
 
 export async function getMarketplaceProductById(
   id: string
 ): Promise<MarketplaceProduct | null> {
   const list = (await commerce()).products.filter(p => p.isMarketplaceEligible);
-  return list.find((p) => p.id === id) || null;
+  const product = list.find((p) => p.id === id);
+  return product ? publicCatalogItem(product) : null;
 }
 
 export async function getFeaturedMarketplaceProducts(

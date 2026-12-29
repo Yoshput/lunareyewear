@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { CATALOG_COLLECTIONS, CatalogCollection, CatalogItem } from "@/lib/catalog";
+import { CATALOG_COLLECTIONS, CatalogCollection, publicCatalogItem } from "@/lib/catalog";
 import { SOFTLENS_PRODUCTS } from "@/lib/softlens";
 import { getFrames } from "@/lib/db/repository";
 import KatalogClient from "./KatalogClient";
@@ -24,7 +24,8 @@ export default async function KatalogPage() {
         });
       }
 
-      for (const frame of liveFrames) {
+      for (const stored of liveFrames) {
+        const frame = publicCatalogItem(stored);
         const key = frame.collection.toLowerCase();
         let targetCol = collectionMap.get(key);
 
@@ -41,7 +42,7 @@ export default async function KatalogPage() {
           collectionMap.set(key, targetCol);
         }
 
-        targetCol.items.push(frame as unknown as CatalogItem);
+        targetCol.items.push(frame);
       }
 
       // Filter out empty collections and convert to array
