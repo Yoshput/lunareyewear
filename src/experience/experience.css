@@ -1866,32 +1866,77 @@ button:disabled {
 
 /* ── Manfaat Membership: Luxury 3D Privilege Card ── */
 .membership {
-  background: #071327;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse 70% 60% at 24% 48%, #0f2754 0%, #071327 56%, #040b18 100%);
   color: #ffffff;
-  padding-top: clamp(64px, 8vw, 110px);
-  padding-bottom: clamp(64px, 8vw, 110px);
+  padding-top: clamp(72px, 9vw, 120px);
+  padding-bottom: clamp(72px, 9vw, 120px);
+}
+.membership-aura {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle 340px at 26% 50%, rgba(23, 105, 255, 0.28) 0%, rgba(56, 189, 248, 0.08) 45%, transparent 72%),
+    radial-gradient(circle 280px at 84% 22%, rgba(234, 88, 12, 0.1) 0%, transparent 70%);
 }
 .membership-inner {
+  position: relative;
+  z-index: 2;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
-  gap: clamp(32px, 5vw, 68px);
+  gap: clamp(36px, 5vw, 72px);
   align-items: center;
 }
 .membership-card-stage {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 22px;
+  padding: 28px 0 12px;
+}
+.member-orbit-ring {
+  position: absolute;
+  width: min(520px, 96vw);
+  aspect-ratio: 1 / 1;
+  border-radius: 999px;
+  border: 1px solid rgba(147, 197, 253, 0.24);
+  top: 44%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotateX(68deg);
+  pointer-events: none;
+  animation: orbitPulse 9s ease-in-out infinite;
+}
+.member-orbit-ring.is-inner {
+  width: min(425px, 84vw);
+  border-style: dashed;
+  border-color: rgba(125, 211, 252, 0.3);
+  animation-duration: 14s;
+  animation-direction: reverse;
+}
+@keyframes orbitPulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: translate(-50%, -50%) rotateX(68deg) scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) rotateX(68deg) scale(1.04);
+  }
 }
 .member-card-3d-wrap {
   position: relative;
-  width: min(460px, 100%);
+  z-index: 2;
+  width: min(470px, 100%);
   aspect-ratio: 1063 / 650;
-  perspective: 1300px;
+  perspective: 1400px;
   cursor: pointer;
-  animation: memberFloat 5.2s ease-in-out infinite;
+  animation: memberFloat 5.6s ease-in-out infinite;
 }
-.member-card-3d-wrap.is-interacting {
+.member-card-3d-wrap.is-interacting,
+.member-card-3d-wrap.is-flipping {
   animation-play-state: paused;
 }
 @keyframes memberFloat {
@@ -1899,7 +1944,7 @@ button:disabled {
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-9px);
+    transform: translateY(-10px);
   }
 }
 .member-card-3d {
@@ -1908,10 +1953,29 @@ button:disabled {
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.92s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
-.member-card-3d-wrap.is-interacting .member-card-3d {
-  transition: transform 0.14s ease-out;
+.member-card-3d-wrap.is-interacting:not(.is-flipping) .member-card-3d {
+  transition: transform 0.12s ease-out;
+}
+/* Solid brushed core slabs so the card reveals real physical thickness when rotating */
+.member-card-slab {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #cbd5e1 0%, #64748b 38%, #e2e8f0 68%, #334155 100%);
+  pointer-events: none;
+}
+.member-card-slab.slab-1 {
+  transform: translateZ(-2px);
+}
+.member-card-slab.slab-2 {
+  transform: translateZ(0px);
+  opacity: 0.95;
+}
+.member-card-slab.slab-3 {
+  transform: translateZ(2px);
 }
 .member-face {
   position: absolute;
@@ -1920,17 +1984,20 @@ button:disabled {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.38);
   box-shadow:
-    0 28px 60px rgba(0, 0, 0, 0.48),
-    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    0 34px 72px rgba(0, 0, 0, 0.56),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
 }
 .member-front-art,
 .member-back-art {
   background: #ffffff;
 }
+.member-front-art {
+  transform: translateZ(3px);
+}
 .member-back-art {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(3px);
 }
 .member-front-art img,
 .member-back-art img {
@@ -1941,38 +2008,118 @@ button:disabled {
   user-select: none;
   pointer-events: none;
 }
+/* Diagonal holographic foil sweep across the laminated card surface */
+.member-foil-sweep {
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 26%,
+    rgba(255, 255, 255, 0.1) 42%,
+    rgba(186, 230, 253, 0.38) 50%,
+    rgba(255, 255, 255, 0.12) 58%,
+    transparent 74%
+  );
+  transform: translateX(-120%);
+  animation: foilSweep 5.8s ease-in-out infinite;
+}
+.member-foil-sweep.is-delayed {
+  animation-delay: 2.9s;
+}
+@keyframes foilSweep {
+  0%, 16% {
+    transform: translateX(-110%);
+  }
+  52%, 100% {
+    transform: translateX(110%);
+  }
+}
 .member-card-shadow {
   position: absolute;
-  left: 10%;
-  right: 10%;
-  bottom: -24px;
-  height: 28px;
+  left: 8%;
+  right: 8%;
+  bottom: -28px;
+  height: 30px;
   border-radius: 999px;
-  background: radial-gradient(ellipse at center, rgba(23, 105, 255, 0.42) 0%, rgba(0, 0, 0, 0.35) 45%, transparent 74%);
-  filter: blur(12px);
+  background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.48) 0%, rgba(23, 105, 255, 0.28) 38%, transparent 74%);
+  filter: blur(14px);
   pointer-events: none;
   z-index: 1;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
 }
-.member-flip-btn {
-  margin-top: 14px;
+.member-card-shadow.is-lifted {
+  transform: scale(0.86);
+  opacity: 0.65;
+}
+.member-controls {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.member-flip-btn,
+.member-auto-btn {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 9px 16px;
+  padding: 10px 16px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(147, 197, 253, 0.28);
   background: rgba(255, 255, 255, 0.08);
-  color: #e2e8f0;
+  backdrop-filter: blur(10px);
+  color: #f1f5f9;
   font-family: "Inter", sans-serif;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
-.member-flip-btn:hover {
+.member-flip-btn:hover,
+.member-auto-btn:hover {
   background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(147, 197, 253, 0.5);
+  border-color: rgba(147, 197, 253, 0.58);
   transform: translateY(-1px);
+}
+.member-flip-btn svg.is-spinning {
+  animation: spinOnce 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes spinOnce {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.member-auto-btn.active {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(23, 105, 255, 0.18);
+}
+.member-auto-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  background: linear-gradient(90deg, #38bdf8, #ffffff);
+  transform-origin: left center;
+  animation-name: autoFlipBar;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes autoFlipBar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 .member-front {
   background: linear-gradient(135deg, #0f1f3d 0%, #091326 48%, #162b52 100%);
@@ -2118,21 +2265,31 @@ button:disabled {
 }
 .membership-benefit-card {
   display: flex;
-  gap: 12px;
-  padding: 16px;
+  gap: 13px;
+  padding: 18px;
   border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(147, 197, 253, 0.14);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.26s ease, background 0.26s ease;
+}
+.membership-benefit-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(96, 165, 250, 0.42);
+  background: linear-gradient(155deg, rgba(23, 105, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 100%);
 }
 .benefit-icon {
   flex-shrink: 0;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 12px;
-  background: rgba(23, 105, 255, 0.22);
-  color: #93c5fd;
+  background: linear-gradient(135deg, rgba(23, 105, 255, 0.38) 0%, rgba(56, 189, 248, 0.18) 100%);
+  border: 1px solid rgba(147, 197, 253, 0.28);
+  color: #bae6fd;
   display: grid;
   place-items: center;
+  box-shadow: 0 6px 18px rgba(23, 105, 255, 0.28);
 }
 .membership-benefit-card h3 {
   font-family: "Inter", sans-serif;

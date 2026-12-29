@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Droplets,
   ShieldCheck,
@@ -6,6 +6,8 @@ import {
   Percent,
   ArrowUpRight,
   RotateCw,
+  Pause,
+  Play,
 } from "lucide-react";
 import { useLanguage } from "../i18n/context";
 import { whatsappUrl } from "../business";
@@ -33,11 +35,39 @@ const BENEFITS = [
   },
 ] as const;
 
+const AUTO_FLIP_MS = 4600;
+
 export default function MembershipSection() {
   const { language } = useLanguage();
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const [tilt, setTilt] = useState({ rx: 5, ry: -10, gx: 36, gy: 28, active: false });
+  const [tilt, setTilt] = useState({ rx: 6, ry: -12, gx: 34, gy: 26, active: false });
   const [flipped, setFlipped] = useState(false);
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [flipping, setFlipping] = useState(false);
+  const flipTimerRef = useRef<number | null>(null);
+
+  const triggerFlip = (next?: boolean) => {
+    setFlipping(true);
+    setFlipped((v) => (typeof next === "boolean" ? next : !v));
+    if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
+    flipTimerRef.current = window.setTimeout(() => setFlipping(false), 950);
+  };
+
+  useEffect(() => {
+    if (!autoPlay || tilt.active) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return;
+    const id = window.setTimeout(() => {
+      triggerFlip();
+    }, AUTO_FLIP_MS);
+    return () => window.clearTimeout(id);
+  }, [autoPlay, tilt.active, flipped]);
+
+  useEffect(() => {
+    return () => {
+      if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
+    };
+  }, []);
 
   const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = cardRef.current?.getBoundingClientRect();
@@ -45,8 +75,8 @@ export default function MembershipSection() {
     const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
     setTilt({
-      rx: (0.5 - py) * 24,
-      ry: (px - 0.5) * 28,
+      rx: (0.5 - py) * 26,
+      ry: (px - 0.5) * 32,
       gx: Math.round(px * 100),
       gy: Math.round(py * 100),
       active: true,
@@ -54,24 +84,31 @@ export default function MembershipSection() {
   };
 
   const handleLeave = () => {
-    setTilt({ rx: 5, ry: -10, gx: 36, gy: 28, active: false });
+    setTilt({ rx: 6, ry: -12, gx: 34, gy: 26, active: false });
   };
 
+  const baseRotY = flipped ? 180 : 0;
+  const liftZ = flipping ? 44 : tilt.active ? 18 : 0;
+  const scale = flipping ? 1.045 : tilt.active ? 1.02 : 1;
   const transformStyle = tilt.active
-    ? `rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${((flipped ? 180 : 0) + tilt.ry).toFixed(2)}deg) translateZ(12px)`
-    : `rotateX(5deg) rotateY(${flipped ? 170 : -10}deg)`;
+    ? `translateZ(${liftZ}px) scale(${scale}) rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${(baseRotY + tilt.ry).toFixed(2)}deg)`
+    : `translateZ(${liftZ}px) scale(${scale}) rotateX(${flipped ? 4 : 6}deg) rotateY(${baseRotY + (flipped ? -10 : -12)}deg)`;
 
   return (
     <section id="membership" className="membership section">
+      <div className="membership-aura" aria-hidden="true" />
       <div className="membership-inner">
-        {/* Left: Interactive 3D Official Lunar Member Card */}
+        {/* Left: Luxury Multi-Layer 3D Official Lunar Member Card */}
         <div className="membership-card-stage">
+          <div className="member-orbit-ring" aria-hidden="true" />
+          <div className="member-orbit-ring is-inner" aria-hidden="true" />
+
           <div
             ref={cardRef}
-            className={`member-card-3d-wrap${tilt.active ? " is-interacting" : ""}`}
+            className={`member-card-3d-wrap${tilt.active ? " is-interacting" : ""}${flipping ? " is-flipping" : ""}`}
             onPointerMove={handleMove}
             onPointerLeave={handleLeave}
-            onClick={() => setFlipped((v) => !v)}
+            onClick={() => triggerFlip()}
             role="button"
             tabIndex={0}
             aria-label={
@@ -82,14 +119,16 @@ export default function MembershipSection() {
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
-                setFlipped((v) => !v);
+                triggerFlip();
               }
             }}
           >
-            <div
-              className={"member-card-3d" + (flipped ? " is-flipped" : "")}
-              style={{ transform: transformStyle }}
-            >
+            <div className="member-card-3d" style={{ transform: transformStyle }}>
+              {/* Physical brushed metallic card core layers for true 3D thickness while flipping */}
+              <div className="member-card-slab slab-1" aria-hidden="true" />
+              <div className="member-card-slab slab-2" aria-hidden="true" />
+              <div className="member-card-slab slab-3" aria-hidden="true" />
+
               {/* Front Face: Official Lunar Astronaut Artwork */}
               <div className="member-face member-front-art">
                 <img
@@ -99,11 +138,12 @@ export default function MembershipSection() {
                   loading="lazy"
                   decoding="async"
                 />
+                <div className="member-foil-sweep" aria-hidden="true" />
                 <div
                   className="member-sheen"
                   aria-hidden="true"
                   style={{
-                    background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.34) 0%, rgba(147,197,253,0.16) 28%, transparent 62%)`,
+                    background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.4) 0%, rgba(125,211,252,0.22) 24%, rgba(23,105,255,0.08) 44%, transparent 66%)`,
                   }}
                 />
               </div>
@@ -117,34 +157,59 @@ export default function MembershipSection() {
                   loading="lazy"
                   decoding="async"
                 />
+                <div className="member-foil-sweep is-delayed" aria-hidden="true" />
                 <div
                   className="member-sheen"
                   aria-hidden="true"
                   style={{
-                    background: `radial-gradient(circle at ${100 - tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.3) 0%, rgba(147,197,253,0.14) 26%, transparent 60%)`,
+                    background: `radial-gradient(circle at ${100 - tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.34) 0%, rgba(147,197,253,0.18) 26%, transparent 62%)`,
                   }}
                 />
               </div>
             </div>
-            <div className="member-card-shadow" aria-hidden="true" />
+            <div
+              className={`member-card-shadow${flipping ? " is-lifted" : ""}`}
+              aria-hidden="true"
+            />
           </div>
 
-          <button
-            type="button"
-            className="member-flip-btn"
-            onClick={() => setFlipped((v) => !v)}
-          >
-            <RotateCw size={14} aria-hidden="true" />
-            <span>
-              {flipped
-                ? language === "id"
-                  ? "Lihat sisi depan kartu"
-                  : "Show front side"
-                : language === "id"
-                  ? "Balik kartu (Nama & QR)"
-                  : "Flip card (Name & QR)"}
-            </span>
-          </button>
+          <div className="member-controls">
+            <button
+              type="button"
+              className="member-flip-btn"
+              onClick={() => triggerFlip()}
+            >
+              <RotateCw size={14} className={flipping ? "is-spinning" : ""} aria-hidden="true" />
+              <span>
+                {flipped
+                  ? language === "id"
+                    ? "Lihat sisi depan"
+                    : "Show front"
+                  : language === "id"
+                    ? "Balik ke Nama & QR"
+                    : "Flip to Name & QR"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={`member-auto-btn${autoPlay ? " active" : ""}`}
+              onClick={() => setAutoPlay((v) => !v)}
+              aria-label={autoPlay ? "Jeda putar otomatis kartu" : "Aktifkan putar otomatis kartu"}
+              title={autoPlay ? "Jeda auto-flip" : "Putar otomatis"}
+            >
+              {autoPlay ? <Pause size={13} /> : <Play size={13} />}
+              <span>{autoPlay ? "Auto" : "Paused"}</span>
+              {autoPlay && !tilt.active && (
+                <span
+                  key={flipped ? "back" : "front"}
+                  className="member-auto-bar"
+                  style={{ animationDuration: `${AUTO_FLIP_MS}ms` }}
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Right: Exclusive Benefits List */}
