@@ -13,6 +13,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { getPromoBySlug, getPublicPromos } from "@/lib/db/repository";
+import { getStaticPromoBySlug } from "@/lib/promoStatic";
 import {
   formatPromoPeriod,
   getCategoryLabel,
@@ -41,7 +42,7 @@ export async function generateMetadata({
   params,
 }: PromoDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const promo = await getPromoBySlug(slug);
+  const promo = (await getPromoBySlug(slug)) || getStaticPromoBySlug(slug);
 
   if (!promo && (slug.includes("novemblur") || slug.includes("november"))) {
     return {
@@ -62,7 +63,7 @@ export async function generateMetadata({
     promo.seoDescription ||
     promo.excerpt ||
     "Informasi promo resmi Lunar Eyewear Tegal.";
-  const canonicalUrl = `https://promo.lunareyewear.com/${promo.slug}`;
+  const canonicalUrl = `https://lunareyewear.com/promo/${promo.slug}`;
 
   return {
     title,
@@ -93,7 +94,7 @@ export default async function PromoDetailPage({
   params,
 }: PromoDetailPageProps) {
   const { slug } = await params;
-  let promo = await getPromoBySlug(slug);
+  let promo = (await getPromoBySlug(slug)) || (getStaticPromoBySlug(slug) as unknown as Awaited<ReturnType<typeof getPromoBySlug>>);
 
   if (!promo && (slug.includes("novemblur") || slug.includes("november"))) {
     promo = {
@@ -158,7 +159,7 @@ export default async function PromoDetailPage({
     text: promo.excerpt || promo.description,
     datePosted: promo.createdAt,
     expires: promo.endAt || undefined,
-    url: `https://promo.lunareyewear.com/${promo.slug}`,
+    url: `https://lunareyewear.com/promo/${promo.slug}`,
     category: promo.category,
     image: promo.heroImageUrl || undefined,
     publisher: {
@@ -204,18 +205,30 @@ export default async function PromoDetailPage({
           <div className="md:col-span-5 flex justify-center">
             <div className="w-full max-w-[420px]">
               {promo.heroImageUrl ? (
-                <Image
-                  src={promo.heroImageUrl}
-                  alt={promo.heroImageAlt || promo.title}
-                  width={1200}
-                  height={1500}
-                  priority
-                  unoptimized
-                  sizes="(max-width: 768px) 100vw, 420px"
-                  className={`w-full h-auto object-contain block ${
-                    isExpired ? "grayscale-[30%] opacity-90" : ""
-                  }`}
-                />
+                promo.heroImageUrl.toLowerCase().endsWith(".mp4") ? (
+                  <video
+                    src={promo.heroImageUrl}
+                    controls
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    className="w-full h-auto rounded-xl shadow-md block bg-black"
+                  />
+                ) : (
+                  <Image
+                    src={promo.heroImageUrl}
+                    alt={promo.heroImageAlt || promo.title}
+                    width={1200}
+                    height={1500}
+                    priority
+                    unoptimized
+                    sizes="(max-width: 768px) 100vw, 420px"
+                    className={`w-full h-auto object-contain rounded-xl shadow-md block ${
+                      isExpired ? "grayscale-[30%] opacity-90" : ""
+                    }`}
+                  />
+                )
               ) : (
                 <div className="flex flex-col items-center justify-center rounded-md border border-[#E3DED2] bg-white text-[#747B75] py-20">
                   <span className="text-xs">Lunar Eyewear</span>

@@ -4,6 +4,7 @@ import SkyGallery from "../components/SkyGallery";
 import PromoHub from "../components/PromoHub";
 import MembershipSection from "../components/MembershipSection";
 import FloatingWaDock from "../components/FloatingWaDock";
+import YearEndPopup from "../components/YearEndPopup";
 import ExperienceLinks from "../experience/ExperienceLinks";
 import { useContent } from "../experience/content";
 import { useLanguage } from "../i18n/context";
@@ -108,6 +109,7 @@ export default function QuietAtelier(a: Actions) {
       </main>
       <Footer {...a} />
       {!isLab && <FloatingWaDock />}
+      {!isLab && <YearEndPopup />}
     </div>
   );
 }
