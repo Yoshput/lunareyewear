@@ -1,12 +1,13 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowUpRight, Check, Calendar, Clock } from "lucide-react";
+import { ArrowUpRight, Check, Calendar, Clock, ChevronDown } from "lucide-react";
 import { useLanguage } from "../i18n/context";
 import { whatsappUrl } from "../business";
 import { WhatsAppIcon } from "./BrandIcons";
 
 export default function InlineBookingSection() {
   const { tr, language } = useLanguage();
+  const isEn = language === "en";
   const isLab = location.pathname === "/design-lab";
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -60,9 +61,9 @@ export default function InlineBookingSection() {
       if (!res.ok || !json.ok) {
         throw new Error(
           json.error ||
-            (language === "id"
-              ? "Gagal mengirim antrian. Silakan coba lagi."
-              : "Failed to submit queue booking. Please try again."),
+            (isEn
+              ? "Failed to submit queue booking. Please try again."
+              : "Gagal mengirim antrian. Silakan coba lagi."),
         );
       }
       setSummary({
@@ -78,47 +79,58 @@ export default function InlineBookingSection() {
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : language === "id"
-            ? "Terjadi kendala jaringan. Silakan coba lagi."
-            : "Network error. Please try again.",
+          : isEn
+            ? "Network error. Please try again."
+            : "Terjadi kendala jaringan. Silakan coba lagi.",
       );
     } finally {
       setSubmitting(false);
     }
   }
 
-  const waConfirmText =
-    language === "id"
-      ? `Halo Lunar Eyewear, saya ${summary.name} sudah mendaftar antrian cek mata${summary.queueCode ? ` dengan kode ${summary.queueCode}` : ""} untuk tanggal ${summary.date} jam ${summary.time} WIB.`
-      : `Hello Lunar Eyewear, I am ${summary.name} and I booked an eye check queue${summary.queueCode ? ` (${summary.queueCode})` : ""} for ${summary.date} at ${summary.time} WIB.`;
+  const waConfirmText = isEn
+    ? `Hello Lunar Eyewear, I am ${summary.name} and I booked an eye check queue${summary.queueCode ? ` (${summary.queueCode})` : ""} for ${summary.date} at ${summary.time} WIB.`
+    : `Halo Lunar Eyewear, saya ${summary.name} sudah mendaftar antrian cek mata${summary.queueCode ? ` dengan kode ${summary.queueCode}` : ""} untuk tanggal ${summary.date} jam ${summary.time} WIB.`;
 
   return (
     <section id="booking" className="inline-booking section">
       <div className="inline-booking-grid">
         <div className="inline-booking-copy">
           <h2>
-            {language === "id"
-              ? "Jadwalkan cek mata tanpa antre lama."
-              : "Schedule your eye check without the wait."}
+            {isEn
+              ? "Schedule your eye check without the wait."
+              : "Jadwalkan cek mata tanpa antre lama."}
           </h2>
           <p>
-            {language === "id"
-              ? "Isi formulir singkat di samping. Data otomatis tercatat di sistem Admin CMS Lunar sehingga tim kami langsung menyiapkan sesi pemeriksaan matamu."
-              : "Complete this short form. Your queue entry syncs directly to the Lunar Admin CMS so our optical team can prepare for your visit."}
+            {isEn
+              ? "Complete this short form. Your queue entry syncs directly to the Lunar Admin CMS so our optical team can prepare for your visit."
+              : "Isi formulir singkat berikut. Data otomatis tercatat di sistem Admin CMS Lunar sehingga tim kami langsung menyiapkan sesi pemeriksaan matamu."}
           </p>
           <div className="inline-booking-perks">
             <div>
-              <Calendar size={16} />
-              <span>Pemeriksaan refraksi komputerisasi</span>
+              <Calendar size={15} />
+              <span>
+                {isEn
+                  ? "Computerized refraction check"
+                  : "Pemeriksaan refraksi komputerisasi"}
+              </span>
             </div>
             <div>
-              <Clock size={16} />
-              <span>Tersedia juga layanan Home Service</span>
+              <Clock size={15} />
+              <span>
+                {isEn
+                  ? "Home Service also available"
+                  : "Tersedia juga layanan Home Service"}
+              </span>
             </div>
           </div>
           <a href="/home-service" className="button stroke-cta inline-hs-btn">
-            <span>Butuh cek mata di rumah? Home Service</span>
-            <ArrowUpRight size={16} />
+            <span>
+              {isEn
+                ? "Need an eye check at home? Home Service"
+                : "Butuh cek mata di rumah? Home Service"}
+            </span>
+            <ArrowUpRight size={15} />
           </a>
         </div>
 
@@ -134,16 +146,17 @@ export default function InlineBookingSection() {
               </h3>
               {!isLab && summary.queueCode && (
                 <div className="queue-ticket-badge">
-                  <span>{language === "id" ? "KODE ANTRIAN" : "QUEUE CODE"}</span>
+                  <span>{isEn ? "QUEUE CODE" : "KODE ANTRIAN"}</span>
                   <strong>{summary.queueCode}</strong>
                 </div>
               )}
               <p role="status">
-                Jadwal kunjungan:{" "}
+                {isEn ? "Scheduled visit: " : "Jadwal kunjungan: "}
                 {summary.date
-                  ? new Date(summary.date + "T12:00:00").toLocaleDateString("id-ID", {
-                      dateStyle: "long",
-                    })
+                  ? new Date(summary.date + "T12:00:00").toLocaleDateString(
+                      isEn ? "en-US" : "id-ID",
+                      { dateStyle: "long" },
+                    )
                   : "-"}{" "}
                 · {summary.time} WIB
               </p>
@@ -154,7 +167,7 @@ export default function InlineBookingSection() {
                 rel="noreferrer"
               >
                 <WhatsAppIcon size={18} />
-                <span>Konfirmasi via WhatsApp CS</span>
+                <span>{isEn ? "Confirm via WhatsApp CS" : "Konfirmasi via WhatsApp CS"}</span>
                 <ArrowUpRight size={17} />
               </a>
               <button
@@ -162,7 +175,7 @@ export default function InlineBookingSection() {
                 className="button stroke-cta"
                 onClick={() => setDone(false)}
               >
-                Daftar antrian baru
+                {isEn ? "Book another queue" : "Daftar antrian baru"}
               </button>
             </div>
           ) : (
@@ -174,48 +187,75 @@ export default function InlineBookingSection() {
               )}
               <div className="inline-field-row">
                 <label>
-                  <span>Nama lengkap *</span>
+                  <span>{isEn ? "Full name *" : "Nama lengkap *"}</span>
                   <input
                     name="name"
                     required
-                    placeholder="Contoh: Nadia Putri"
+                    placeholder={isEn ? "e.g. Nadia Putri" : "Contoh: Nadia Putri"}
                     autoComplete="name"
                   />
                 </label>
                 <label>
-                  <span>Nomor WhatsApp *</span>
+                  <span>{isEn ? "WhatsApp number *" : "Nomor WhatsApp *"}</span>
                   <input
                     name="phone"
                     type="tel"
+                    inputMode="tel"
                     required
                     placeholder="0812xxxxxxxx"
                     autoComplete="tel"
                   />
                 </label>
               </div>
-              <div className="inline-field-row">
+              <div className="inline-field-row inline-field-row-compact">
                 <label>
-                  <span>Tanggal kunjungan *</span>
-                  <input name="date" type="date" required min={minDate} defaultValue={minDate} />
+                  <span>{isEn ? "Visit date *" : "Tanggal kunjungan *"}</span>
+                  <input
+                    name="date"
+                    type="date"
+                    required
+                    min={minDate}
+                    defaultValue={minDate}
+                  />
                 </label>
                 <label>
-                  <span>Jam pilihan *</span>
-                  <select name="time" defaultValue="10:00" required>
-                    {["09:30", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00", "19:00", "20:00"].map(
-                      (slot) => (
+                  <span>{isEn ? "Time slot *" : "Jam pilihan *"}</span>
+                  <div className="inline-select-wrap">
+                    <select name="time" defaultValue="10:00" required>
+                      {[
+                        "09:30",
+                        "10:00",
+                        "11:00",
+                        "13:00",
+                        "14:00",
+                        "15:00",
+                        "16:00",
+                        "17:00",
+                        "19:00",
+                        "20:00",
+                      ].map((slot) => (
                         <option key={slot} value={slot}>
                           {slot} WIB
                         </option>
-                      ),
-                    )}
-                  </select>
+                      ))}
+                    </select>
+                    <ChevronDown size={15} className="inline-select-caret" aria-hidden="true" />
+                  </div>
                 </label>
               </div>
               <label>
-                <span>Catatan / keluhan mata (opsional)</span>
+                <span>
+                  {isEn
+                    ? "Notes / vision concerns (optional)"
+                    : "Catatan / keluhan mata (opsional)"}
+                </span>
                 <input
                   name="notes"
-                  placeholder="Contoh: cek minus baru, silinder, atau tanya paket lensa"
+                  placeholder={
+                    isEn
+                      ? "e.g. minus, astigmatism, or lenses"
+                      : "Contoh: cek minus, silinder, lensa"
+                  }
                 />
               </label>
               <button
@@ -225,8 +265,12 @@ export default function InlineBookingSection() {
               >
                 <span>
                   {submitting
-                    ? "Menyimpan antrian..."
-                    : "Daftar Antrian Cek Mata"}
+                    ? isEn
+                      ? "Saving queue..."
+                      : "Menyimpan antrian..."
+                    : isEn
+                      ? "Book Eye Check Queue"
+                      : "Daftar Antrian Cek Mata"}
                 </span>
                 <ArrowUpRight size={17} />
               </button>

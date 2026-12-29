@@ -45,11 +45,35 @@ export default function App() {
     window.addEventListener("popstate", fn);
     return () => window.removeEventListener("popstate", fn);
   }, []);
+  const scrollToBooking = () => {
+    const align = (behavior: ScrollBehavior) => {
+      const target = document.getElementById("booking");
+      if (!target) return false;
+      const header = document.querySelector(".lunar-unified-header") as HTMLElement | null;
+      const headerH = header ? header.getBoundingClientRect().height : 84;
+      const top = Math.max(0, window.scrollY + target.getBoundingClientRect().top - headerH);
+      window.scrollTo({ top, behavior });
+      return true;
+    };
+    if (!align("smooth")) return;
+    // Re-align once content-visibility sections above expand during the jump
+    window.setTimeout(() => {
+      const target = document.getElementById("booking");
+      const header = document.querySelector(".lunar-unified-header") as HTMLElement | null;
+      if (!target) return;
+      const headerH = header ? header.getBoundingClientRect().height : 84;
+      const delta = target.getBoundingClientRect().top - headerH;
+      if (Math.abs(delta) > 6) {
+        window.scrollTo({
+          top: Math.max(0, window.scrollY + delta),
+          behavior: "smooth",
+        });
+      }
+    }, 520);
+  };
   useEffect(() => {
     if (location.pathname !== "/design-lab" && location.hash === "#booking") {
-      window.setTimeout(() => {
-        document.getElementById("booking")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 200);
+      window.setTimeout(() => scrollToBooking(), 220);
     }
   }, []);
   const concept = concepts.find((c) => c.id === selected)!;
@@ -62,7 +86,7 @@ export default function App() {
     onProduct: (p: Product) => setModal(p),
     onBook: () => {
       if (!isLab) {
-        document.getElementById("booking")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        scrollToBooking();
       } else {
         setModal("booking");
       }

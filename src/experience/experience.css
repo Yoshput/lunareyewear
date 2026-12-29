@@ -2668,34 +2668,42 @@ button:disabled {
 }
 
 /* ── Inline Antrian Cek Mata Page Section (#booking) ── */
+#promo,
+#membership,
+#story,
+#reviews,
+#faq,
+#booking,
+#visit {
+  scroll-margin-top: 84px;
+}
 .inline-booking {
   background: #f4f7fb;
-  scroll-margin-top: 84px;
 }
 .inline-booking-grid {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: clamp(28px, 4.5vw, 56px);
+  gap: clamp(24px, 4vw, 56px);
   align-items: center;
 }
 .inline-booking-copy h2 {
   font-family: "Inter", sans-serif;
-  font-size: clamp(28px, 3.6vw, 42px);
+  font-size: clamp(26px, 3.6vw, 42px);
   font-weight: 700;
   letter-spacing: -0.025em;
-  line-height: 1.12;
+  line-height: 1.14;
   color: #0b1b35;
 }
 .inline-booking-copy p {
-  margin-top: 12px;
+  margin-top: 10px;
   font-size: 14px;
-  color: #526175;
-  line-height: 1.6;
+  color: #4f5d6e;
+  line-height: 1.58;
 }
 .inline-booking-perks {
-  margin-top: 20px;
+  margin-top: 16px;
   display: grid;
-  gap: 10px;
+  gap: 8px;
   font-size: 13px;
   font-weight: 600;
   color: #0b1b35;
@@ -2703,47 +2711,77 @@ button:disabled {
 .inline-booking-perks > div {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   color: #1769ff;
 }
 .inline-booking-perks span {
   color: #0b1b35;
 }
 .inline-hs-btn {
-  margin-top: 22px;
+  margin-top: 18px;
 }
 .inline-booking-card {
   background: #ffffff;
   border: 1px solid #dce4ee;
-  border-radius: 26px;
-  padding: clamp(22px, 3vw, 34px);
+  border-radius: 24px;
+  padding: clamp(20px, 3vw, 34px);
   box-shadow: 0 14px 36px rgba(11, 27, 53, 0.06);
 }
 .inline-booking-form {
   display: grid;
-  gap: 14px;
+  gap: 13px;
 }
 .inline-field-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
 }
 .inline-booking-form label {
   display: grid;
-  gap: 6px;
+  gap: 5px;
+  min-width: 0;
   font-size: 12px;
   font-weight: 600;
   color: #0b1b35;
 }
 .inline-booking-form input,
 .inline-booking-form select {
+  box-sizing: border-box;
   width: 100%;
-  padding: 11px 14px;
+  min-width: 0;
+  min-height: 46px;
+  height: 46px;
+  padding: 0 13px;
   border-radius: 12px;
-  border: 1px solid #dce4ee;
+  border: 1px solid #d5dfeb;
   background: #f7f9fc;
-  font-size: 13.5px;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 44px;
   color: #0b1b35;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.inline-booking-form input[type="date"] {
+  line-height: normal;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.inline-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.inline-select-wrap select {
+  padding-right: 34px;
+  cursor: pointer;
+}
+.inline-select-caret {
+  position: absolute;
+  right: 11px;
+  pointer-events: none;
+  color: #4f5d6e;
 }
 .inline-booking-form input:focus,
 .inline-booking-form select:focus {
@@ -2754,8 +2792,9 @@ button:disabled {
 }
 .inline-submit-btn {
   width: 100%;
+  min-height: 48px;
   justify-content: center;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 /* ── Optik Tunggal-Style Edge-Docked Floating WhatsApp Button ── */
@@ -2805,6 +2844,17 @@ button:disabled {
   opacity: 1;
 }
 
+@media (max-width: 1023px) {
+  #promo,
+  #membership,
+  #story,
+  #reviews,
+  #faq,
+  #booking,
+  #visit {
+    scroll-margin-top: 74px;
+  }
+}
 @media (max-width: 960px) {
   .membership-inner,
   .inline-booking-grid {
@@ -2820,9 +2870,62 @@ button:disabled {
   .inline-field-row {
     grid-template-columns: 1fr;
   }
+  .inline-field-row.inline-field-row-compact {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+    gap: 10px;
+  }
+  .inline-booking.section {
+    padding: 22px 16px 76px;
+  }
+  .inline-booking-grid {
+    gap: 14px;
+  }
+  .inline-booking-copy h2 {
+    font-size: 22px;
+    line-height: 1.18;
+  }
+  .inline-booking-copy p {
+    margin-top: 6px;
+    font-size: 12.5px;
+    line-height: 1.48;
+  }
+  .inline-booking-perks {
+    margin-top: 10px;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .inline-hs-btn {
+    width: 100%;
+    justify-content: center;
+    margin-top: 10px;
+    padding: 9px 14px;
+    font-size: 12px;
+  }
+  .inline-booking-card {
+    border-radius: 20px;
+    padding: 15px 14px;
+  }
+  .inline-booking-form {
+    gap: 9px;
+  }
   .inline-booking-form input,
   .inline-booking-form select {
     font-size: 16px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 11px;
+    line-height: normal;
+  }
+  .inline-submit-btn {
+    min-height: 44px;
+    padding: 10px 18px;
+    margin-top: 2px;
+  }
+  .inline-select-wrap select {
+    padding-right: 30px;
+  }
+  .inline-select-caret {
+    right: 9px;
   }
   .lunar-wa-dock {
     height: 44px;
@@ -2845,5 +2948,10 @@ button:disabled {
   .sky-heading p {
     font-size: 12.5px;
     margin-top: 6px;
+  }
+}
+@media (max-width: 374px) {
+  .inline-field-row.inline-field-row-compact {
+    grid-template-columns: 1fr;
   }
 }
