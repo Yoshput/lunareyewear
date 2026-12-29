@@ -9,7 +9,9 @@ import { isPlatformPath } from "./platformRoutes.mjs";
 
 const PORT = Number(process.env.PORT || 5174);
 const PLATFORM_HOST = "127.0.0.1";
-const PLATFORM_PORT = Number(process.env.LUNAR_PLATFORM_PORT || 5180);
+const requestedPlatformPort = Number(process.env.LUNAR_PLATFORM_PORT || 5180);
+const PLATFORM_PORT =
+  requestedPlatformPort === PORT ? PORT + 1 : requestedPlatformPort;
 const EXTERNAL_PLATFORM = process.env.LUNAR_EXTERNAL_PLATFORM === "1";
 
 const MIME_TYPES = {
@@ -76,13 +78,16 @@ function serveCompressedDist(distRoot) {
   };
 }
 
+let platformReady = EXTERNAL_PLATFORM;
+
 function startPlatformServer() {
   const nextBin = path.resolve("platform/node_modules/next/dist/bin/next");
-  if (!fs.existsSync(nextBin) || !fs.existsSync(path.resolve("platform/.next/BUILD_ID"))) {
+  const buildIdPath = path.resolve("platform/.next/BUILD_ID");
+  if (!fs.existsSync(nextBin) || !fs.existsSync(buildIdPath)) {
     console.error(
-      "[lunar-platform] Missing platform build or dependencies. Run: npm --prefix platform install --include=dev && npm run build",
+      `[lunar-platform] Missing platform build or dependencies. nextBin=${fs.existsSync(nextBin)} buildId=${fs.existsSync(buildIdPath)}`,
     );
-    process.exit(1);
+    return null;
   }
   const resolveEnvDir = (val) => {
     const trimmed = val?.trim();
@@ -94,10 +99,16 @@ function startPlatformServer() {
     NODE_ENV: "production",
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || `http://localhost:${PORT}`,
   };
+  // Prevent Next.js from colliding with Express PORT
+  delete childEnv.PORT;
+  delete childEnv.HOST;
   const dataDir = resolveEnvDir(process.env.ISY_DATA_DIR);
   const mediaDir = resolveEnvDir(process.env.LUNAR_MEDIA_DIR);
   if (dataDir) childEnv.ISY_DATA_DIR = dataDir;
   if (mediaDir) childEnv.LUNAR_MEDIA_DIR = mediaDir;
+  console.log(
+    `[lunar-platform] Starting Next.js on http://${PLATFORM_HOST}:${PLATFORM_PORT} ...`,
+  );
   const child = spawn(
     process.execPath,
     [nextBin, "start", "--hostname", PLATFORM_HOST, "--port", String(PLATFORM_PORT)],
@@ -107,15 +118,18 @@ function startPlatformServer() {
       env: childEnv,
     },
   );
-  child.on("exit", (code) => {
-    if (code && code !== 0) {
-      console.error(`[lunar-platform] exited with code ${code}`);
-    }
+  child.on("error", (err) => {
+    platformReady = false;
+    console.error("[lunar-platform] Failed to spawn Next.js:", err.message);
+  });
+  child.on("exit", (code, signal) => {
+    platformReady = false;
+    console.error(`[lunar-platform] exited with code=${code} signal=${signal}`);
   });
   return child;
 }
 
-async function waitForPlatform(timeoutMs = 30000) {
+async function waitForPlatform(timeoutMs = 45000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const ok = await new Promise((resolve) => {
@@ -132,9 +146,14 @@ async function waitForPlatform(timeoutMs = 30000) {
         resolve(false);
       });
     });
-    if (ok) return true;
-    await new Promise((r) => setTimeout(r, 350));
+    if (ok) {
+      platformReady = true;
+      console.log(`[lunar-platform] Ready on http://${PLATFORM_HOST}:${PLATFORM_PORT}`);
+      return true;
+    }
+    await new Promise((r) => setTimeout(r, 400));
   }
+  console.error(`[lunar-platform] Still not ready after ${timeoutMs}ms on port ${PLATFORM_PORT}`);
   return false;
 }
 
@@ -143,7 +162,7 @@ function proxyToPlatform(req, res) {
     ...req.headers,
     host: req.headers.host || `localhost:${PORT}`,
     "x-forwarded-host": req.headers.host || `localhost:${PORT}`,
-    "x-forwarded-proto": req.protocol || "http",
+    "x-forwarded-proto": req.headers["x-forwarded-proto"] || req.protocol || "http",
   };
   const proxyReq = http.request(
     {
@@ -152,6 +171,7 @@ function proxyToPlatform(req, res) {
       path: req.originalUrl,
       method: req.method,
       headers,
+      timeout: 25000,
     },
     (proxyRes) => {
       res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
@@ -159,10 +179,19 @@ function proxyToPlatform(req, res) {
     },
   );
 
+  proxyReq.on("timeout", () => {
+    console.error("[lunar-proxy] Upstream timeout:", req.originalUrl);
+    proxyReq.destroy(new Error("Upstream timeout"));
+  });
+
   proxyReq.on("error", (err) => {
-    console.error("[lunar-proxy] Platform error:", err.message);
+    console.error("[lunar-proxy] Platform error:", req.originalUrl, err.message);
     if (!res.headersSent) {
-      res.status(502).json({ error: "Lunar platform service unavailable." });
+      res.status(platformReady ? 502 : 503).json({
+        error: platformReady
+          ? "Lunar platform service unavailable."
+          : "Lunar platform is starting up, please retry in a few seconds.",
+      });
     }
   });
 
@@ -170,14 +199,15 @@ function proxyToPlatform(req, res) {
 }
 
 async function main() {
+  const distRoot = path.resolve("dist");
+  console.log(
+    `[lunar] Booting PORT=${PORT} HOST=${process.env.HOST || "0.0.0.0"} PLATFORM_PORT=${PLATFORM_PORT} dist=${fs.existsSync(path.join(distRoot, "index.html"))} next=${fs.existsSync(path.resolve("platform/.next/BUILD_ID"))}`,
+  );
   let platformChild = null;
   if (!EXTERNAL_PLATFORM) {
     platformChild = startPlatformServer();
-    const ready = await waitForPlatform();
-    if (!ready) {
-      console.error("[lunar] Timed out waiting for platform server on port", PLATFORM_PORT);
-      platformChild.kill();
-      process.exit(1);
+    if (platformChild) {
+      void waitForPlatform();
     }
   }
 
@@ -276,6 +306,17 @@ function allowApiRequest(req) {
     next();
   });
 
+  // Instant healthcheck endpoint for Hostinger / load balancers
+  app.get("/__health", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.status(200).json({
+      ok: true,
+      port: PORT,
+      platformReady,
+      distReady: fs.existsSync(path.join(distRoot, "index.html")),
+    });
+  });
+
   // Legacy/standalone landing CMS fallback
   app.use("/api/lunar", cms);
 
@@ -287,7 +328,6 @@ function allowApiRequest(req) {
     next();
   });
 
-  const distRoot = path.resolve("dist");
   app.use(serveCompressedDist(distRoot));
   app.use(
     express.static(distRoot, {
