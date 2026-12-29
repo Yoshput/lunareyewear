@@ -1,4 +1,6 @@
 ﻿import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getServerAdminSession } from "@/lib/auth/session";
 import {
   Glasses,
   Eye,
@@ -33,13 +35,18 @@ import { getOverviewAnalytics } from "@/lib/analytics/store";
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardOverview() {
+  const session = await getServerAdminSession();
+  if (!session) {
+    redirect("/admin/login");
+  }
+
   const [frames, softlens, mediaFiles, auditLogs, promos, antrianData, sponsorships, overviewAnalytics] =
     await Promise.all([
-      getFrames(),
-      getSoftlens(),
-      getMediaFiles(),
-      getAuditLogs({ limit: 8 }),
-      getPromos(),
+      getFrames().catch(() => []),
+      getSoftlens().catch(() => []),
+      getMediaFiles().catch(() => []),
+      getAuditLogs({ limit: 8 }).catch(() => []),
+      getPromos().catch(() => []),
       queryAntrianBookings({ filter: "30d" }).catch(() => ({
         bookings: [],
         totalInRange: 0,

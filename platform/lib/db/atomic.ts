@@ -4,18 +4,45 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { getR2Client, isR2Configured, R2_BUCKET_NAME } from "@/lib/r2Client";
 
-export const persistentDir = process.env.ISY_DATA_DIR?.trim();
-const directory = persistentDir || path.join(process.cwd(), "data", "store");
-export function remoteStore() { return !persistentDir && isR2Configured(); }
+function isLocalStorageMode(): boolean {
+  return process.env.LUNAR_LOCAL_STORAGE?.trim() === "1";
+}
+
+export function getPersistentDir(): string | undefined {
+  const raw = process.env.ISY_DATA_DIR?.trim();
+  return raw ? path.resolve(raw) : undefined;
+}
+
+export const persistentDir = getPersistentDir();
+
+function getStoreDirectory(): string {
+  return getPersistentDir() || path.join(process.cwd(), "data", "store");
+}
+
+function isInsideDir(baseDir: string, candidateDir: string): boolean {
+  const rel = path.relative(path.resolve(baseDir), path.resolve(candidateDir));
+  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+}
+
+function isBundledStoreDir(candidateDir: string): boolean {
+  return (
+    isInsideDir(path.join(process.cwd(), "data", "store"), candidateDir) ||
+    isInsideDir(path.join(process.cwd(), "platform", "data", "store"), candidateDir)
+  );
+}
+
+export function remoteStore() {
+  return !getPersistentDir() && !isLocalStorageMode() && isR2Configured();
+}
 
 // Runtime analytics and bookings must never silently switch to a release's bundled data.
 export function requirePersistentStorage() {
   if (process.env.NODE_ENV !== "production" || remoteStore()) return;
-  if (persistentDir && path.isAbsolute(persistentDir)) {
-    const relative = path.relative(process.cwd(), path.resolve(persistentDir));
-    if (relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative)) return;
-  }
-  throw Error("Penyimpanan permanen belum tersedia. Periksa R2 atau ISY_DATA_DIR di luar folder aplikasi.");
+  const configuredDir = getPersistentDir();
+  if (configuredDir && !isBundledStoreDir(configuredDir)) return;
+  const targetDir = getStoreDirectory();
+  if (isLocalStorageMode() && !isBundledStoreDir(targetDir)) return;
+  throw Error("Penyimpanan permanen belum tersedia. Periksa R2 atau ISY_DATA_DIR di luar folder data bawaan.");
 }
 
 function checkCollection(name: string) {
@@ -29,7 +56,7 @@ async function load<T>(name: string, bucket: string): Promise<Version<T> | null>
   checkCollection(name);
   try {
     if (!remoteStore()) {
-      const raw = await fs.readFile(path.join(directory, name + ".json"), "utf8");
+      const raw = await fs.readFile(path.join(getStoreDirectory(), name + ".json"), "utf8");
       return {data: JSON.parse(raw)};
     }
     const result = await getR2Client().send(new GetObjectCommand({Bucket: bucket, Key: "db/" + name + ".json"}));
@@ -52,6 +79,7 @@ export async function readData<T>(name: string, fallback: T, bucket = R2_BUCKET_
 export async function mutateData<T, R>(name: string, initial: () => Promise<T>,
   change: (data: T) => R, bucket = R2_BUCKET_NAME): Promise<R> {
   checkCollection(name);
+  const directory = getStoreDirectory();
   const file = path.join(directory, name + ".json");
   const lock = file + ".lock";
   if (!remoteStore()) await fs.mkdir(directory, {recursive:true});

@@ -136,11 +136,24 @@ async function initInProcessPlatform() {
     return;
   }
 
-  // Ensure relative storage paths always resolve to repo root even inside Next.js routes
-  const dataDir = resolveEnvDir(process.env.ISY_DATA_DIR);
-  const mediaDir = resolveEnvDir(process.env.LUNAR_MEDIA_DIR);
+  // Ensure relative storage paths always resolve to repo root even inside Next.js routes,
+  // and default cleanly to .lunar-data on Hostinger/local single-server hosting when R2 is unused.
+  const hasR2 = Boolean(
+    process.env.R2_ACCOUNT_ID?.trim() &&
+      process.env.R2_ACCESS_KEY_ID?.trim() &&
+      process.env.R2_SECRET_ACCESS_KEY?.trim(),
+  );
+  const dataDir =
+    resolveEnvDir(process.env.ISY_DATA_DIR) ||
+    (!hasR2 ? path.resolve(".lunar-data", "platform-store") : undefined);
+  const mediaDir =
+    resolveEnvDir(process.env.LUNAR_MEDIA_DIR) ||
+    (!hasR2 ? path.resolve(".lunar-data", "media") : undefined);
   if (dataDir) process.env.ISY_DATA_DIR = dataDir;
   if (mediaDir) process.env.LUNAR_MEDIA_DIR = mediaDir;
+  if (!hasR2 && !process.env.LUNAR_LOCAL_STORAGE) {
+    process.env.LUNAR_LOCAL_STORAGE = "1";
+  }
   if (!process.env.NEXT_PUBLIC_SITE_URL) {
     process.env.NEXT_PUBLIC_SITE_URL = "https://lunareyewear.com";
   }

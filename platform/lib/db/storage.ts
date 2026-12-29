@@ -3,7 +3,20 @@ import path from "path";
 import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getR2Client, isR2Configured } from "@/lib/r2Client";
 
-export const STORE_DIR = process.env.ISY_DATA_DIR?.trim() || path.join(process.cwd(), "data", "store");
+function getStoreDir(): string {
+  const configured = process.env.ISY_DATA_DIR?.trim();
+  return configured ? path.resolve(configured) : path.join(process.cwd(), "data", "store");
+}
+
+function shouldUseR2(): boolean {
+  return (
+    isR2Configured() &&
+    !process.env.ISY_DATA_DIR?.trim() &&
+    process.env.LUNAR_LOCAL_STORAGE?.trim() !== "1"
+  );
+}
+
+export const STORE_DIR = getStoreDir();
 
 // Fast in-memory cache for read-heavy public collections; bypass for auth/real-time admin collections
 const STORE_MEMORY_CACHE = new Map<string, { data: any; expiresAt: number }>();
@@ -52,12 +65,13 @@ export async function readStore<T>(collectionName: string, defaultValue: T): Pro
   }
 
   const r2Key = `db/${collectionName}.json`;
-  const localFile = path.join(STORE_DIR, `${collectionName}.json`);
+  const storeDir = getStoreDir();
+  const localFile = path.join(storeDir, `${collectionName}.json`);
 
   let resultData: T | null = null;
 
   // 1. Try reading from Cloudflare R2
-  if (isR2Configured() && !process.env.ISY_DATA_DIR?.trim()) {
+  if (shouldUseR2()) {
     try {
       const client = getR2Client();
       const cmd = new GetObjectCommand({
@@ -114,12 +128,14 @@ export async function writeStore<T>(collectionName: string, data: T): Promise<vo
   invalidateStoreCache(collectionName);
   const jsonContent = JSON.stringify(data, null, 2);
   const r2Key = `db/${collectionName}.json`;
-  const localFile = path.join(STORE_DIR, `${collectionName}.json`);
+  const storeDir = getStoreDir();
+  const localFile = path.join(storeDir, `${collectionName}.json`);
+  const useR2 = shouldUseR2();
 
   let r2Error: Error | null = null;
 
   // 1. Save to Cloudflare R2
-  if (isR2Configured() && !process.env.ISY_DATA_DIR?.trim()) {
+  if (useR2) {
     try {
       const client = getR2Client();
       const cmd = new PutObjectCommand({
@@ -139,20 +155,20 @@ export async function writeStore<T>(collectionName: string, data: T): Promise<vo
   // 2. Save to local filesystem
   let localSaved = false;
   try {
-    if (!fs.existsSync(STORE_DIR)) {
-      fs.mkdirSync(STORE_DIR, { recursive: true });
+    if (!fs.existsSync(storeDir)) {
+      fs.mkdirSync(storeDir, { recursive: true });
     }
     fs.writeFileSync(localFile, jsonContent, "utf-8");
     localSaved = true;
   } catch (fsErr: any) {
     // Expected on read-only environments
-    if (!isR2Configured() || process.env.ISY_DATA_DIR?.trim()) {
+    if (!useR2) {
       throw new Error(`Gagal menulis penyimpanan lokal untuk ${collectionName}: ${fsErr?.message || fsErr}`);
     }
   }
 
-  // Reject silent failure in production if R2 is configured but failed to write
-  if (isR2Configured() && r2Error) {
+  // Reject silent failure in production if R2 is configured and active but failed to write
+  if (useR2 && r2Error) {
     if (process.env.NODE_ENV === "production" || !localSaved) {
       throw new Error(`Gagal menyimpan data permanen ke Cloudflare R2 (${collectionName}): ${r2Error.message}`);
     }
