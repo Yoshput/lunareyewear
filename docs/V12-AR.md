@@ -8,7 +8,9 @@ Tatap kamera selama kurang lebih satu detik. Ukuran awal berasal dari jarak sudu
 
 Tumpuan tengah mengikuti landmark 168. Koreksi kecil hanya menyentuh arah melintang menggunakan dua titik lain pada pangkal hidung. Pengaturan manual bergerak bersama kepala. Hanya bagian gagang, selubung, dan inti logam yang menerima perubahan arah dan batas visibilitas. Kedalaman dan tinggi telinga adalah estimasi dari pelipis, sehingga tampilan ini tidak bisa dipakai sebagai pengukuran fisik untuk pemesanan.
 
-Untuk sebelas produk premium, kedua web memakai lebar katalog relatif terhadap acuan 140 mm. Lensa cembung, rim melengkung, engsel, dan pin dibuat di browser. Tekstur dan kontur referensi produk 1511, 1517, dan 1535 menggunakan revisi 4. GLB yang memiliki metadata menggunakan kalibrasi masing-masing.
+Untuk sepuluh produk premium, kedua web memakai lebar katalog relatif terhadap acuan 140 mm. Lensa cembung, rim melengkung, engsel, dan pin dibuat di browser. Tekstur dan kontur referensi produk 1511 dan 1535 menggunakan revisi 4. GLB yang memiliki metadata menggunakan kalibrasi masing-masing.
+
+1050 EBC FLEXI (Valutton 1517) tetap ada di katalog dengan foto asli. Model dan teksturnya dikeluarkan dari AR dan Model 3D karena mutu gambar. Tautan Try-On lama menampilkan pemberitahuan tanpa menyalakan kamera. Sebelum mengaktifkan kembali suatu model, periksa potongan foto, kontur, dan sambungan kedua gagang di lima sudut.
 
 Pencahayaan memakai sampel sementara 16 × 12 piksel di area wajah setiap sekitar 160 ms. Refleksi berubah sesuai arah kepala dan cahaya. Bayangan ditambahkan di area hidung dan ujung gagang yang terlihat. Pengukuran cahaya dan kalibrasi tidak menyimpan atau mengirim gambar. Fungsi Simpan foto terpisah dari proses fitting.
 

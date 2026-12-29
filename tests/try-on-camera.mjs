@@ -16,12 +16,14 @@ try {
   page.on("console", e=>{if (/THREE.WebGLProgram|GL_INVALID|WebGL init failed/.test(e.text())) errors.push(e.text().slice(0,180))});
   await page.route("**/*", route=>{
     const req = route.request();
+    if (/valutton-1517(-tex)?\.webp/i.test(req.url())) errors.push("Retired asset requested");
     return new URL(req.url()).origin === origin.origin && req.method()==="GET" ? route.continue() : route.abort();
   });
   await page.addInitScript(({src,crop})=>{
     window.samples = [];
     window.addEventListener("lunar:fit",e=>window.samples.push(e.detail));
     navigator.mediaDevices.getUserMedia = async () => {
+      window.cameraRequested = true;
       const img = new Image();
       img.src = "data:image/png;base64,"+src;
       await img.decode();
@@ -40,10 +42,17 @@ try {
       return video;
     };
   },{src,crop});
+  for (const query of ["frame=1517","frame=1050-ebc-flexi","frame=valutton-1517","model=1517"]) {
+    await page.goto(origin.origin+"/try-on?"+query,{waitUntil:"domcontentloaded",timeout:60000});
+    await page.getByText("Try-On belum tersedia untuk frame ini.").waitFor({timeout:10000});
+    assert.equal(await page.evaluate(()=>Boolean(window.cameraRequested)),false);
+    assert.equal(await page.locator("video,canvas").count(),0);
+  }
   await page.goto(origin.origin+"/try-on?fitDebug=1",{waitUntil:"domcontentloaded",timeout:60000});
   const count = () => page.evaluate(()=>window.samples.length);
   const waitMore = (last,n=4) => page.waitForFunction(([start,n])=>window.samples.length>=start+n,[last,n],{timeout:45000});
   await waitMore(0,10);
+  assert.equal(await page.locator("aside").getByText(/1050 EBC FLEXI|Valutton 1517/i).count(),0);
   await page.getByText(/Uji AR V12/).waitFor({timeout:10000});
   const check = async () => page.evaluate(()=>{
     const overlay = document.querySelector('canvas[data-ar-version="12"]');

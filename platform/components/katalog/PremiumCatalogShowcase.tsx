@@ -79,13 +79,13 @@ function EditorialFrameCard({ frame }: { frame: PremiumFrameMeta }) {
 
           {/* Action Buttons */}
           <div className="flex flex-wrap gap-2 pt-1">
-            <Link
+            {frame.tryOnId && <Link
               href={`/try-on?frame=${frame.slug}`}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#1769ff] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#1052d4]"
             >
               <ScanFace className="h-3.5 w-3.5" />
               Coba AR Try-On
-            </Link>
+            </Link>}
             <Link
               href={`/marketplace/product/${frame.slug}`}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#1769ff] bg-white px-4 py-2.5 text-xs font-bold text-[#1769ff] transition hover:bg-[#edf3ff]"

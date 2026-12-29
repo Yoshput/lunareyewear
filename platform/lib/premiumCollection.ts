@@ -35,7 +35,8 @@ export interface PremiumFrameMeta {
   heroImage: string;
   detailImage: string;
   cleanCoverImage: string;
-  tryOnId: string;
+  /** Only set for models approved for both virtual fitting and 3D preview. */
+  tryOnId?: string;
   layoutSide: "left" | "right";
 }
 
@@ -215,8 +216,7 @@ export const PREMIUM_FRAMES: PremiumFrameMeta[] = [
     recommendedFor: ["Round", "Oval", "Diamond"],
     heroImage: "/katalog/Premium Collection/1050-hero.webp",
     detailImage: "/katalog/Premium Collection/1050-detail.webp",
-    cleanCoverImage: "/Frame%20Valutton/catalog/valutton-1517.webp?v=4",
-    tryOnId: "1517",
+    cleanCoverImage: "/katalog/Premium Collection/1050-hero.webp",
     layoutSide: "left",
   },
   {
@@ -396,6 +396,14 @@ export function findPremiumFrame(query: string | null | undefined) {
       f.slug === q ||
       f.tryOnId === q ||
       `valutton-${f.valuttonId}` === q ||
+      `valutton:${f.valuttonId}` === q ||
       f.sku.toLowerCase() === q,
   );
+}
+
+// Stored CMS records may still contain an old glassesId.
+export function hasTryOn(id: string | null | undefined): id is string {
+  if (!id) return false;
+  const premium = findPremiumFrame(id);
+  return !premium || Boolean(premium.tryOnId);
 }

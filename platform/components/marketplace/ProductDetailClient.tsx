@@ -1,5 +1,7 @@
 "use client";
 
+import { hasTryOn } from "@/lib/premiumCollection";
+
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -305,7 +307,7 @@ Link: ${productUrl}`;
 
           {/* Primary Compact Action Bar (Try-On + Qty + Cart + Beli Sekarang) */}
           <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            {product.glassesId && (
+            {hasTryOn(product.glassesId) && (
               <Link
                 href={`/try-on?frame=${product.glassesId}`}
                 className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#E3DED2] bg-white hover:border-[#1769ff] hover:text-[#1769ff] px-3.5 py-2.5 text-xs font-semibold text-[#202923] transition-colors"

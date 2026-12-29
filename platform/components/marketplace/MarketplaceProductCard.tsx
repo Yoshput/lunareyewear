@@ -1,5 +1,7 @@
 "use client";
 
+import { hasTryOn } from "@/lib/premiumCollection";
+
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -156,7 +158,7 @@ export default function MarketplaceProductCard({
         </Link>
 
         {/* Virtual Try-On AR Badge - strictly shown ONLY on frames with an exact AR Try-On match */}
-        {product.glassesId && (
+        {hasTryOn(product.glassesId) && (
           <Link
             href={`/try-on?frame=${product.glassesId}`}
             title={`Coba ${product.name} di Virtual Try-On AR`}

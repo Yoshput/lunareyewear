@@ -1,5 +1,7 @@
 "use client";
 
+import { hasTryOn } from "@/lib/premiumCollection";
+
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -259,7 +261,7 @@ export default function CatalogDetailModal({
             </div>
 
             {/* Virtual AR Try-On CTA (ONLY when asset exists) */}
-            {item.arAssetId && (
+            {hasTryOn(item.arAssetId) && (
               <div className="rounded-xl border border-[#1769ff]/15 bg-[#edf3ff]/80 p-3.5 flex items-center justify-between">
                 <div>
                   <p className="text-xs font-bold text-[#0b1b35]">Coba Virtual Try-On</p>

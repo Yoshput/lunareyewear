@@ -21,7 +21,7 @@ const bundle = await build({
       import * as THREE from "three";
       import Renderer from "./components/ar/${isy ? 'TryOnRenderer' : 'Glasses3DRenderer'}";
       import {PREMIUM_FRAMES} from "./lib/premiumCollection";
-      window.premium = PREMIUM_FRAMES.map(f=>["valutton:"+f.valuttonId,1.5*f.dimensions.frameWidth/140]);
+      window.premium = PREMIUM_FRAMES.filter(f=>f.tryOnId).map(f=>["valutton:"+f.tryOnId,1.5*f.dimensions.frameWidth/140]);
       const host = createRoot(document.querySelector("main"));
       const handle = React.createRef();
       THREE.Scene.prototype.onBeforeRender = function (renderer, scene, camera) {
@@ -68,7 +68,8 @@ try {
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   const assets = isy ? [] : names.map((name,i)=>["/"+name+"-v10.glb",ratios[i]]);
   assets.push(...await page.evaluate(()=>window.premium));
-  assert.equal(assets.length,isy?11:16);
+  assert.equal(assets.length,isy?10:15);
+  assert.ok(!assets.some(([id])=>id==="valutton:1517"));
   for (const [url, ratio] of assets) {
     const name = url.replace("valutton:", "valutton-").replace("/","").replace("-v10.glb","");
     await page.evaluate(([url, ratio]) => window.loadFrame(url, ratio), [url, ratio]);

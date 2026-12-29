@@ -112,7 +112,7 @@ export default function TryOnExperience({catalog = []}: {catalog?: LibraryFrame[
   const [uploadedPhotoUrl, setUploadedPhotoUrl] = useState<string | null>(null);
 
   const [selectedIndex, setSelectedIndex] = useState(initialIndex);
-  const requestedFrameParam = searchParams?.get("frame");
+  const requestedFrameParam = searchParams?.get("frame") ?? searchParams?.get("model");
   const initialPremiumFrame = findPremiumFrame(requestedFrameParam);
   const [valuttonOpen, setValuttonOpen] = useState(!requestedFrameParam || Boolean(initialPremiumFrame) || isForgeFrame(requestedFrameParam) || /^local-[0-9a-f]{64}$/i.test(requestedFrameParam) || catalog.some(item => item.id === requestedFrameParam));
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
@@ -457,6 +457,20 @@ export default function TryOnExperience({catalog = []}: {catalog?: LibraryFrame[
   }, [searchParams, showToast, catalog]);
 
   const hasAdjustments = manualScale !== 1.0 || manualOffsetX !== 0 || manualOffsetY !== 0 || manualRotation !== 0;
+
+  if (initialPremiumFrame && !initialPremiumFrame.tryOnId) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-[#f7f9fc] px-5 text-center text-[#0b1b35]">
+        <section className="rounded-2xl border border-[#dce4ee] bg-white p-8">
+          <h1 className="text-xl font-bold">{initialPremiumFrame.name}</h1>
+          <p className="mt-2 text-sm">Try-On belum tersedia untuk frame ini.</p>
+          <Link className="mt-6 inline-block rounded-lg bg-[#1769ff] px-5 py-3 text-sm font-semibold text-white" href="/try-on">
+            Pilih frame lain
+          </Link>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#f7f9fc] text-[#0b1b35] flex flex-col font-sans selection:bg-[#1769ff] selection:text-white animate-in fade-in slide-in-from-bottom-2 duration-300 ease-out">

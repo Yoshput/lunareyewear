@@ -1,5 +1,7 @@
 "use client";
 
+import { hasTryOn } from "@/lib/premiumCollection";
+
 import { useState } from "react";
 import Image from "next/image";
 import type { CatalogItem } from "@/lib/catalog";
@@ -120,7 +122,7 @@ export default function CatalogItemCard({
           </div>
 
           {/* AR Try-On badge (only when asset exists) */}
-          {item.arAssetId && (
+          {hasTryOn(item.arAssetId) && (
             <div className="absolute bottom-2 left-2 z-10">
               <span className="inline-flex items-center gap-1 rounded bg-[#0b1b35]/85 backdrop-blur-xs px-2 py-0.5 text-[9.5px] font-medium text-white">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">

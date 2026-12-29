@@ -23,6 +23,15 @@ const config: NextConfig = {
   images: { unoptimized: true },
   outputFileTracingRoot: path.resolve(__dirname),
   experimental: { cpus: 2 },
+  async redirects() {
+    // Legacy CMS records can still link to the retired cutout or its UV map.
+    return ["valutton-1517.webp", "valutton-1517-tex.webp"].map((file) => ({
+      source: `/Frame%20Valutton/catalog/${file}`,
+      destination: "/katalog/Premium%20Collection/1050-hero.webp",
+      permanent: false,
+    }));
+  },
+
   async headers() {
     return [
       {
