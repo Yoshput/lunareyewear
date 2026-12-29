@@ -87,16 +87,15 @@ const ValuttonModelView = forwardRef<
     const initRect = node.getBoundingClientRect();
     const isPortrait = initRect.height > initRect.width;
     const camera = new THREE.PerspectiveCamera(34, 1, 0.01, 20);
-    camera.position.set(0.32, 0.16, isPortrait ? 2.55 : 2.15);
+    camera.position.set(0.28, 0.14, isPortrait ? 2.15 : 1.82);
     cameraRef.current = camera;
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    // Offset target down slightly so the 3D frame sits centered above the bottom glass dock
-    controls.target.set(0, -0.15, -0.04);
+    controls.target.set(0, 0, 0);
     controls.enableDamping = true;
     controls.enablePan = false;
-    controls.minDistance = 1.05;
-    controls.maxDistance = 4.2;
+    controls.minDistance = 0.9;
+    controls.maxDistance = 3.8;
     controls.autoRotate = true;
     controls.autoRotateSpeed = 1.1;
     controls.update();
