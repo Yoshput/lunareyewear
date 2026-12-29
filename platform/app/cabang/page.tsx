@@ -11,7 +11,7 @@ export const dynamic = "force-static";
 export const metadata: Metadata = {
   title: "Toko Resmi Lunar Eyewear Tegal - Ruko Langon Square, Slerok",
   description:
-    "Kunjungi toko resmi Lunar Eyewear Tegal di Jl. Werkudoro Ruko Langon Square No.2, Slerok, Kota Tegal. Optik Aesthtetic & Termurah di Tegal.",
+    "Kunjungi toko resmi Lunar Eyewear di Jl. Werkudoro Ruko Langon Square No.2, Slerok, Kota Tegal. Optik modern & terjangkau melayani seluruh Indonesia dan mancanegara.",
   keywords: [
     "lunar eyewear tegal",
     "optik tegal",

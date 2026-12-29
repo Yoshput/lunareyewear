@@ -570,7 +570,7 @@ export default function ResultPreview({
           </svg>
         </a>
         <p className="mt-2.5 text-center text-[11px] text-isy-ink/40">
-          Lunar Eyewear · Tegal · Upgrade Mata Upgrade gaya
+          Lunar Eyewear · Indonesia &amp; Worldwide · Lihat lebih jernih.
         </p>
       </div>
 

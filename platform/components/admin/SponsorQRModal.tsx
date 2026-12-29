@@ -431,7 +431,7 @@ export default function SponsorQRModal({
     ctx.font = "800 11.5px 'Plus Jakarta Sans', Poppins, sans-serif";
     ctx.fillStyle = isDark ? "rgba(255, 255, 255, 0.85)" : "#1E293B";
     ctx.fillText(
-      "LUNAR EYEWEAR TEGAL  •  OPTIK AESTHTETIC & TERMURAH DI TEGAL",
+      "LUNAR EYEWEAR  •  OPTIK MODERN & TERJANGKAU",
       width / 2,
       footerY
     );

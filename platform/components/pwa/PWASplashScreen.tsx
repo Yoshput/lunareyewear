@@ -116,7 +116,7 @@ export default function PWASplashScreen() {
             marginTop: "6px",
           }}
         >
-          Upgrade Mata Upgrade gaya
+          Lihat lebih jernih, tampil lebih berkarakter.
         </span>
 
         {/* Minimal loading dot line */}

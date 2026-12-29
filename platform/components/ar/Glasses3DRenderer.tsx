@@ -19,6 +19,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { FaceLandmarkerResult } from "@mediapipe/tasks-vision";
 import type { GlassesRendererHandle } from "./GlassesRenderer";
@@ -248,6 +249,7 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
 
       if (model3DSrc && (model3DSrc.endsWith(".glb") || model3DSrc.endsWith(".gltf"))) {
         const loader = new GLTFLoader();
+        loader.setMeshoptDecoder(MeshoptDecoder);
         loader.load(model3DSrc, (gltf) => {
           const rawModel = gltf.scene;
           const box1 = new THREE.Box3().setFromObject(rawModel);

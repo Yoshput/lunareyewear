@@ -6,7 +6,7 @@ import { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Ulasan Pelanggan | Lunar Eyewear Tegal",
   description:
-    "Lihat ulasan pelanggan resmi Lunar Eyewear Tegal di Google Maps. Optik Aesthtetic & Termurah di Tegal.",
+    "Lihat ulasan pelanggan resmi Lunar Eyewear di Google Maps. Optik modern & terjangkau melayani seluruh Indonesia dan mancanegara.",
   openGraph: {
     title: "Ulasan Pelanggan | Lunar Eyewear Tegal",
     description:

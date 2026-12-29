@@ -345,9 +345,9 @@ export default function Experience({ booth = false }: { booth?: boolean }) {
       ctx.textAlign = "center";
       ctx.fillStyle = "#1769ff";
       ctx.font = `600 ${Math.round(c.width * 0.035)}px Arial`;
-      ctx.fillText("Upgrade Mata Upgrade gaya", c.width / 2, c.height - 95);
+      ctx.fillText("Lihat lebih jernih, tampil lebih berkarakter.", c.width / 2, c.height - 95);
       ctx.font = `${Math.round(c.width * 0.024)}px Arial`;
-      ctx.fillText("LUNAR EYEWEAR · TEGAL", c.width / 2, c.height - 50);
+      ctx.fillText("LUNAR EYEWEAR · INDONESIA & WORLDWIDE", c.width / 2, c.height - 50);
       setResult(c.toDataURL("image/png"));
     } catch {
       setStatus(

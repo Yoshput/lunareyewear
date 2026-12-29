@@ -17,16 +17,14 @@ export function useContent() {
           const json = await res.json();
           const settings = json?.data;
           if (settings && typeof settings === "object") {
+            const rawHeadline = typeof settings.heroHeadline === "string" ? settings.heroHeadline.trim() : "";
+            const rawSlogan = typeof settings.heroSubheadline === "string" ? settings.heroSubheadline.trim() : "";
+            const isLegacyHeadline = /upgrade mata/i.test(rawHeadline);
+            const isLegacySlogan = /aestht?etic|termurah di tegal/i.test(rawSlogan);
             setContent((prev) => ({
               ...prev,
-              headline:
-                typeof settings.heroHeadline === "string" && settings.heroHeadline.trim()
-                  ? settings.heroHeadline
-                  : prev.headline,
-              slogan:
-                typeof settings.heroSubheadline === "string" && settings.heroSubheadline.trim()
-                  ? settings.heroSubheadline
-                  : prev.slogan,
+              headline: rawHeadline && !isLegacyHeadline ? rawHeadline : prev.headline,
+              slogan: rawSlogan && !isLegacySlogan ? rawSlogan : prev.slogan,
             }));
             return;
           }

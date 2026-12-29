@@ -76,7 +76,7 @@ export default function PromoMicrositeClient({
                 <div className="mt-3 flex items-center justify-between gap-2 px-1">
                   <div>
                     <p className="text-xs font-bold text-[#0b1b35]">@lunareyewear.co</p>
-                    <p className="text-[11px] text-[#687587]">Optik Aesthtetic &amp; Termurah di Tegal</p>
+                    <p className="text-[11px] text-[#687587]">Optik Modern &amp; Terjangkau · Indonesia &amp; Worldwide</p>
                   </div>
                   <a
                     href={store.instagram}

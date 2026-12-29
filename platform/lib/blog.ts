@@ -95,7 +95,7 @@ const rawArticles: Omit<BlogPost, "readingTime">[] = [
   },
   {
     slug: "kunjungi-lunar-eyewear-tegal-langon-square",
-    title: "Lunar Eyewear Tegal: Optik Aesthtetic & Termurah di Ruko Langon Square",
+    title: "Lunar Eyewear: Optik Modern & Terjangkau di Ruko Langon Square",
     category: "info-cabang-promo",
     excerpt:
       "Temukan lokasi toko resmi Lunar Eyewear di Jl. Werkudoro Ruko Langon Square No.2, Slerok, Kota Tegal lengkap dengan layanan Virtual Try-On dan Photobooth.",
@@ -105,14 +105,14 @@ const rawArticles: Omit<BlogPost, "readingTime">[] = [
     updatedAt: "2026-10-25T09:00:00Z",
     relatedCabang: "Tegal",
     content: `
-      <p>Lunar Eyewear Tegal menghadirkan ruang optik yang bersih, modern, dan nyaman untuk memilih kacamata harian Anda, sesuai slogan kami: <strong>Optik Aesthtetic &amp; Termurah di Tegal</strong>.</p>
+      <p>Lunar Eyewear menghadirkan ruang optik yang bersih, modern, dan nyaman untuk memilih kacamata harian Anda dengan pelayanan untuk seluruh Indonesia hingga mancanegara.</p>
       <h2>Informasi Lokasi &amp; Kontak Resmi</h2>
       <ul>
         <li><strong>Alamat:</strong> Jl. Werkudoro Ruko Langon Square No.2, Slerok, Kec. Tegal Tim., Kota Tegal, Jawa Tengah 52125.</li>
         <li><strong>WhatsApp CS:</strong> +62 852-5868-7315 (konfirmasi jam operasional sebelum berkunjung).</li>
         <li><strong>Instagram:</strong> @lunareyewear.co</li>
       </ul>
-      <p>Upgrade Mata Upgrade gaya - coba koleksi frame kami lewat fitur Virtual Try-On atau mampir langsung ke toko kami di Tegal.</p>
+      <p>Lihat lebih jernih, tampil lebih berkarakter - coba koleksi frame kami lewat fitur Virtual Try-On atau mampir langsung ke toko kami.</p>
     `,
   },
 ];

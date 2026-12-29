@@ -35,8 +35,8 @@ export default function LanguageProvider({
         ? "Lunar Eyewear - Lab Desain"
         : "Lunar Eyewear - Design Lab"
       : language === "id"
-        ? "Lunar Eyewear - Optik Aesthtetic & Termurah di Tegal"
-        : "Lunar Eyewear - Aesthetic & Affordable Optical in Tegal";
+        ? "Lunar Eyewear - Lihat Lebih Jernih, Tampil Lebih Berkarakter"
+        : "Lunar Eyewear - Modern & Affordable Optical";
     try {
       localStorage.setItem(key, language);
     } catch {

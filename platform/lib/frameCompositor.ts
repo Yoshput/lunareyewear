@@ -1338,7 +1338,7 @@ export async function compositeFrame(
 
   ctx.fillStyle = theme.textColor;
   ctx.font = "italic 700 36px Georgia, 'Times New Roman', serif";
-  ctx.fillText("Upgrade Mata Upgrade gaya", width / 2, footerCenterY - 20);
+  ctx.fillText("Lihat lebih jernih, tampil lebih berkarakter.", width / 2, footerCenterY - 20);
 
   ctx.fillStyle = theme.igColor;
   ctx.font = "bold 30px 'Inter', Arial, sans-serif";
@@ -1356,7 +1356,7 @@ export async function compositeFrame(
 /**
  * Composites a branded AR Try-On frame photo:
  * - Header: "Try On - Lunar Eyewear"
- * - Tagline: "Upgrade Mata Upgrade gaya"
+ * - Tagline: "Lihat lebih jernih, tampil lebih berkarakter."
  * - Optional glasses model badge
  * - Footer: "@lunareyewear.co · Lunar Eyewear"
  */
@@ -1416,7 +1416,7 @@ export async function compositeArTryOnFrame(
   // Draw Lunar Eyewear slogan
   ctx.fillStyle = "#0b1b35";
   ctx.font = "600 20px 'Plus Jakarta Sans', 'Inter', sans-serif";
-  ctx.fillText("Upgrade Mata Upgrade gaya", width - padding, 82);
+  ctx.fillText("Lihat lebih jernih, tampil lebih berkarakter.", width - padding, 82);
   ctx.restore();
 
   // Draw Main Photo

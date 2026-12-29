@@ -129,22 +129,16 @@ export default function ValuttonCollection({ initialFrameId }: { initialFrameId?
         <div className="flex flex-wrap items-center justify-between gap-3 p-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-semibold text-[#1769ff]">{activeMeta?.name ?? selected.name}</h2>
-              {activeMeta && (
-                <span className="rounded bg-[#1769ff] px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
-                  {activeMeta.priceLabel}
-                </span>
-              )}
-              {activeMeta && (
-                <span className="rounded-full border border-[#dce5de] bg-[#f4f7f5] px-2 py-0.5 text-[10px] font-semibold text-[#3f594c]">
-                  {activeMeta.shape}
-                </span>
-              )}
+              <h2 className="font-bold text-[#0b1b35]">
+                {activeMeta ? activeMeta.shape : selected.name}
+              </h2>
             </div>
-            <p className="mt-0.5 text-xs text-[#617168]">
-              {activeMeta ? `${activeMeta.series} · ${activeMeta.activeColorLabel}` : selected.color}
+            <p className="mt-0.5 text-xs font-light text-[#505e70]">
+              {activeMeta
+                ? `${activeMeta.name} · ${activeMeta.series} · ${activeMeta.activeColorLabel}`
+                : selected.color}
               {activeMeta && (
-                <span className="ml-2 text-[#4c5e54] tabular-nums">
+                <span className="ml-2 text-[#4f5d6e] tabular-nums">
                   ({activeMeta.dimensions.lensWidth} □ {activeMeta.dimensions.bridgeWidth} - {activeMeta.dimensions.templeLength} mm)
                 </span>
               )}
@@ -225,13 +219,12 @@ export default function ValuttonCollection({ initialFrameId }: { initialFrameId?
                 <div className="aspect-[2/1] border-b border-[#edf1ed] bg-white">
                   <ProductPhoto frame={frame} meta={meta} />
                 </div>
-                <div className={`p-2.5 text-xs ${isSelected ? "bg-[#edf5ef]" : "bg-white"}`}>
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="truncate font-semibold text-[#182921]">{meta?.name ?? frame.name}</span>
-                    {meta && <span className="shrink-0 text-[10px] font-bold text-[#1769ff] tabular-nums">{meta.priceLabel}</span>}
-                  </div>
-                  <span className="mt-0.5 block truncate text-[10px] text-[#617168]">
-                    {meta ? `${meta.shape} · ${meta.series}` : frame.color}
+                <div className={`p-2.5 text-xs ${isSelected ? "bg-[#edf3ff]" : "bg-white"}`}>
+                  <span className="block truncate font-bold text-[#0b1b35]">
+                    {meta ? meta.shape : frame.color}
+                  </span>
+                  <span className="mt-0.5 block truncate text-[10px] font-light text-[#505e70]">
+                    {meta ? `${meta.name} · ${meta.series}` : frame.name}
                   </span>
                 </div>
                 {isSelected && <Check className="absolute right-2 top-2 rounded-full bg-[#1769ff] p-1 text-white" size={21}/>}

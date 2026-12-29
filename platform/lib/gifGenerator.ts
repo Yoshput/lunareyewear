@@ -229,7 +229,7 @@ function drawGifFrame4Pink(
   // Tagline in serif
   ctx.fillStyle = "#FFFFFF";
   ctx.font = "italic 700 24px 'Playfair Display', Georgia, serif";
-  ctx.fillText("Upgrade Mata Upgrade gaya", width / 2, 742);
+  ctx.fillText("Lihat lebih jernih, tampil lebih berkarakter.", width / 2, 742);
 
   // Subtext
   ctx.font = "bold 13px 'Inter', sans-serif";
@@ -324,7 +324,7 @@ function drawGifFrameHijau3(
 
   ctx.fillStyle = "#E8D5B7";
   ctx.font = "italic 700 24px 'Playfair Display', Georgia, serif";
-  ctx.fillText("Upgrade Mata Upgrade gaya", width / 2, 742);
+  ctx.fillText("Lihat lebih jernih, tampil lebih berkarakter.", width / 2, 742);
 
   ctx.font = "bold 13px 'Inter', sans-serif";
   ctx.fillStyle = "rgba(232, 213, 183, 0.9)";
@@ -417,7 +417,7 @@ function drawGifFramePink3(
 
   ctx.fillStyle = "#FFFFFF";
   ctx.font = "italic 700 24px 'Playfair Display', Georgia, serif";
-  ctx.fillText("Upgrade Mata Upgrade gaya", width / 2, 742);
+  ctx.fillText("Lihat lebih jernih, tampil lebih berkarakter.", width / 2, 742);
 
   ctx.font = "bold 13px 'Inter', sans-serif";
   ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
@@ -528,7 +528,7 @@ function drawGifFramePutih4(
   ctx.fillStyle = "#1A1A1A";
   ctx.font = "bold 15px 'Inter', sans-serif";
   ctx.letterSpacing = "2px";
-  ctx.fillText("Lunar Eyewear · Tegal", width / 2, footerY + 28);
+  ctx.fillText("Lunar Eyewear · Indonesia & Worldwide", width / 2, footerY + 28);
 
   // Realistic Clean Barcode
   const barW = Math.round(width * 0.55);
@@ -628,7 +628,7 @@ function drawGifFrameKoran(
 
   ctx.fillStyle = "#1A1A1A";
   ctx.font = "italic 700 22px 'Playfair Display', Georgia, serif";
-  ctx.fillText("Upgrade Mata Upgrade gaya", width / 2, footerY + 28);
+  ctx.fillText("Lihat lebih jernih, tampil lebih berkarakter.", width / 2, footerY + 28);
 
   ctx.font = "bold 13px 'Inter', sans-serif";
   ctx.fillStyle = "#555555";
@@ -745,7 +745,7 @@ function drawGenericGifFrame(
 
   ctx.fillStyle = theme.textColor;
   ctx.font = "italic 700 24px 'Playfair Display', Georgia, serif";
-  ctx.fillText("Upgrade Mata Upgrade gaya", width / 2, footerY + 28);
+  ctx.fillText("Lihat lebih jernih, tampil lebih berkarakter.", width / 2, footerY + 28);
 
   ctx.fillStyle = theme.igColor;
   ctx.font = "bold 13px 'Inter', Arial, sans-serif";

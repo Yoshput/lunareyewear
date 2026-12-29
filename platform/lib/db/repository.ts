@@ -158,14 +158,14 @@ export async function seedInitialDataIfNeeded() {
   const existingSettings = await readStore<WebsiteSettings | null>("settings", null);
   if (!existingSettings) {
     const defaultSettings: WebsiteSettings = {
-      heroHeadline: "Upgrade Mata Upgrade gaya",
-      heroSubheadline: "Optik Aesthtetic & Termurah di Tegal",
+      heroHeadline: "Lihat lebih jernih.\nTampil lebih berkarakter.",
+      heroSubheadline: "Optik Modern & Terjangkau · Melayani Seluruh Indonesia & Mancanegara",
       heroCtaText: "Coba AR Try-On",
       heroCtaLink: "/try-on",
       branches: BRANCHES,
-      globalSeoTitle: "Lunar Eyewear | Optik Aesthtetic & Termurah di Tegal",
+      globalSeoTitle: "Lunar Eyewear | Optik Modern & Terjangkau",
       globalSeoDescription:
-        "Upgrade Mata Upgrade gaya. Koleksi frame kacamata modern, softlens, periksa mata, dan AR Try-On di Lunar Eyewear Tegal.",
+        "Lihat lebih jernih, tampil lebih berkarakter. Koleksi frame kacamata modern, softlens, periksa mata, dan AR Try-On Lunar Eyewear untuk seluruh Indonesia dan mancanegara.",
       contactPhone: "6285258687315",
       contactWhatsapp: "6285258687315",
       instagramUrl: "https://www.instagram.com/lunareyewear.co/",
@@ -589,18 +589,33 @@ export async function deleteMediaFile(id: string): Promise<{ success: boolean; i
 export async function getWebsiteSettings(): Promise<WebsiteSettings> {
   await seedInitialDataIfNeeded();
   const settings = await readStore<WebsiteSettings | null>("settings", null);
-  if (settings) return settings;
+  if (settings) {
+    const legacyHeadline = /upgrade mata/i.test(settings.heroHeadline || "");
+    const legacySub = /aestht?etic|termurah di tegal/i.test(settings.heroSubheadline || "");
+    const legacyTitle = /aestht?etic|termurah di tegal/i.test(settings.globalSeoTitle || "");
+    const legacyDesc = /upgrade mata|di lunar eyewear tegal/i.test(settings.globalSeoDescription || "");
+    if (legacyHeadline || legacySub || legacyTitle || legacyDesc) {
+      return {
+        ...settings,
+        heroHeadline: legacyHeadline ? "Lihat lebih jernih.\nTampil lebih berkarakter." : settings.heroHeadline,
+        heroSubheadline: legacySub ? "Optik Modern & Terjangkau · Melayani Seluruh Indonesia & Mancanegara" : settings.heroSubheadline,
+        globalSeoTitle: legacyTitle ? "Lunar Eyewear | Optik Modern & Terjangkau" : settings.globalSeoTitle,
+        globalSeoDescription: legacyDesc ? "Lihat lebih jernih, tampil lebih berkarakter. Koleksi frame kacamata modern, softlens, periksa mata, dan AR Try-On Lunar Eyewear untuk seluruh Indonesia dan mancanegara." : settings.globalSeoDescription,
+      };
+    }
+    return settings;
+  }
 
   // Fallback to defaults
   return {
-    heroHeadline: "Upgrade Mata Upgrade gaya",
-    heroSubheadline: "Optik Aesthtetic & Termurah di Tegal",
+    heroHeadline: "Lihat lebih jernih.\nTampil lebih berkarakter.",
+    heroSubheadline: "Optik Modern & Terjangkau · Melayani Seluruh Indonesia & Mancanegara",
     heroCtaText: "Coba AR Try-On",
     heroCtaLink: "/try-on",
     branches: BRANCHES,
-    globalSeoTitle: "Lunar Eyewear | Optik Aesthtetic & Termurah di Tegal",
+    globalSeoTitle: "Lunar Eyewear | Optik Modern & Terjangkau",
     globalSeoDescription:
-      "Upgrade Mata Upgrade gaya. Koleksi frame kacamata modern, softlens, periksa mata, dan AR Try-On di Lunar Eyewear Tegal.",
+      "Lihat lebih jernih, tampil lebih berkarakter. Koleksi frame kacamata modern, softlens, periksa mata, dan AR Try-On Lunar Eyewear untuk seluruh Indonesia dan mancanegara.",
     contactPhone: "6285258687315",
     contactWhatsapp: "6285258687315",
     instagramUrl: "https://www.instagram.com/lunareyewear.co/",
