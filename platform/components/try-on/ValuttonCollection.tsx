@@ -24,20 +24,50 @@ import {
 import { VALUTTON_FRAMES, valuttonPhoto, type ValuttonFrame } from "@/lib/valutton";
 import { PREMIUM_FRAMES, findPremiumFrame, type PremiumFrameMeta } from "@/lib/premiumCollection";
 import { CS_BRANCHES } from "@/components/ui/ContactCSModal";
+import manifestRaw from "@/public/glasses/manifest.json";
+import { getFrameCalibration } from "@/lib/tryOnCalibration";
+import { trackTryOn, trackArStage } from "@/lib/telemetry";
 import ModelView, { type ValuttonViewHandle } from "./ValuttonModelView";
 import FaceTracker, { type FaceTrackerHandle } from "@/components/ar/FaceTracker";
 
+interface GlassesManifestEntry {
+  id: string;
+  name: string;
+  file: string;
+  fitWidthRatio: number;
+  ipdScaleRef?: number;
+  style: string;
+  isRealPhoto?: boolean;
+}
+
+type FrameShapeLabel =
+  | "Aviator"
+  | "Cat-Eye"
+  | "Round"
+  | "Square"
+  | "Rectangle"
+  | "Geometric"
+  | "Hexagonal"
+  | "Browline"
+  | "Oval"
+  | "Semi-Square"
+  | "Sunglasses";
+
 interface StudioItem {
   id: string;
-  kind: "glb" | "valutton";
-  shape: "Cat-Eye" | "Aviator" | "Round" | "Square" | "Rectangle" | "Geometric";
+  kind: "glb" | "valutton" | "classic";
+  shape: FrameShapeLabel;
   labelLight: string;
   thumbnail: string;
-  model3DSrc: string;
+  model3DSrc?: string;
+  glassesSrc?: string;
+  glbSrc?: string;
   fitWidthRatio: number;
+  ipdScaleRef: number;
+  offsetX: number;
+  offsetY: number;
   slug?: string;
   valutton?: ValuttonFrame;
-  glbSrc?: string;
 }
 
 const META_BY_ID = new Map<string, PremiumFrameMeta>(
@@ -54,6 +84,9 @@ const FORGE3D_ITEMS: StudioItem[] = [
     model3DSrc: "/glasses/forge3dassets/aviator-silver-v8.glb",
     glbSrc: "/glasses/forge3dassets/aviator-silver-v8.glb",
     fitWidthRatio: 2.02,
+    ipdScaleRef: 1,
+    offsetX: 0,
+    offsetY: 0,
   },
   {
     id: "forge-cateye-pastel",
@@ -64,14 +97,20 @@ const FORGE3D_ITEMS: StudioItem[] = [
     model3DSrc: "/glasses/forge3dassets/cateye-pastel-v2.glb",
     glbSrc: "/glasses/forge3dassets/cateye-pastel-v2.glb",
     fitWidthRatio: 1.98,
+    ipdScaleRef: 1,
+    offsetX: 0,
+    offsetY: 0,
   },
 ];
 
 const PREMIUM_ITEMS: StudioItem[] = VALUTTON_FRAMES.map((f) => {
   const meta = META_BY_ID.get(f.id);
   const rawShape = meta?.shape ?? "Square";
-  const shape: StudioItem["shape"] =
-    rawShape === "Round" || rawShape === "Square" || rawShape === "Rectangle" || rawShape === "Geometric"
+  const shape: FrameShapeLabel =
+    rawShape === "Round" ||
+    rawShape === "Square" ||
+    rawShape === "Rectangle" ||
+    rawShape === "Geometric"
       ? rawShape
       : "Square";
   return {
@@ -82,43 +121,90 @@ const PREMIUM_ITEMS: StudioItem[] = VALUTTON_FRAMES.map((f) => {
     thumbnail: valuttonPhoto(f),
     model3DSrc: `valutton:${f.id}`,
     fitWidthRatio: 1.48,
+    ipdScaleRef: 1,
+    offsetX: 0,
+    offsetY: 0,
     slug: meta?.slug,
     valutton: f,
   };
 });
 
-const ALL_ITEMS: StudioItem[] = [...FORGE3D_ITEMS, ...PREMIUM_ITEMS];
+function normalizeClassicShape(rawStyle: string): FrameShapeLabel {
+  const s = (rawStyle || "").toLowerCase();
+  if (s.includes("cat-eye")) return "Cat-Eye";
+  if (s.includes("hexagonal")) return "Hexagonal";
+  if (s.includes("browline")) return "Browline";
+  if (s.includes("semi-square")) return "Semi-Square";
+  if (s.includes("square")) return "Square";
+  if (s.includes("oval")) return "Oval";
+  if (s.includes("aviator")) return "Aviator";
+  if (s.includes("sunglasses")) return "Sunglasses";
+  return "Round";
+}
+
+const CLASSIC_ITEMS: StudioItem[] = (manifestRaw as GlassesManifestEntry[])
+  .filter((g) => g.isRealPhoto === true && g.id !== "none" && Boolean(g.file))
+  .map((g) => {
+    const cal = getFrameCalibration(g.id);
+    const cleanName = g.name.replace(/\s+Real$/i, "").trim();
+    const src = `/glasses/${g.file}?v=5`;
+    return {
+      id: g.id,
+      kind: "classic" as const,
+      shape: normalizeClassicShape(g.style),
+      labelLight: cleanName,
+      thumbnail: src,
+      glassesSrc: src,
+      fitWidthRatio: (g.fitWidthRatio || 1.48) * cal.scaleMultiplier,
+      ipdScaleRef: g.ipdScaleRef ?? 1.02,
+      offsetX: cal.offsetX || 0,
+      offsetY: cal.offsetY || 0,
+    };
+  });
+
+const ALL_ITEMS: StudioItem[] = [...FORGE3D_ITEMS, ...PREMIUM_ITEMS, ...CLASSIC_ITEMS];
 
 const FILTER_OPTIONS = [
   "Semua",
-  "3D GLB",
+  "Model 3D",
+  "Koleksi Lainnya",
   "Aviator",
   "Cat-Eye",
   "Round",
   "Square",
   "Rectangle",
   "Geometric",
+  "Hexagonal",
+  "Oval",
+  "Browline",
+  "Sunglasses",
 ] as const;
+
+type FilterOption = (typeof FILTER_OPTIONS)[number];
 
 export default function ValuttonCollection({
   initialFrameId,
-  onSwitchClassic,
 }: {
   initialFrameId?: string | null;
-  onSwitchClassic?: () => void;
 }) {
-  const resolvedInitial = useMemo(() => {
-    const matched = findPremiumFrame(initialFrameId);
-    if (matched) {
-      const f = ALL_ITEMS.find((item) => item.id === matched.valuttonId);
-      if (f) return f;
+  const resolveByParam = (param?: string | null): StudioItem | null => {
+    if (!param) return null;
+    const matchedPremium = findPremiumFrame(param);
+    if (matchedPremium) {
+      return ALL_ITEMS.find((item) => item.id === matchedPremium.valuttonId) ?? null;
     }
-    return ALL_ITEMS[0];
-  }, [initialFrameId]);
+    return ALL_ITEMS.find((item) => item.id === param) ?? null;
+  };
+
+  const resolvedInitial = useMemo(
+    () => resolveByParam(initialFrameId) ?? ALL_ITEMS[0],
+    [initialFrameId],
+  );
 
   const [selected, setSelected] = useState<StudioItem>(resolvedInitial);
-  const [selectedFilter, setSelectedFilter] =
-    useState<(typeof FILTER_OPTIONS)[number]>("Semua");
+  const [selectedFilter, setSelectedFilter] = useState<FilterOption>(() =>
+    resolvedInitial.kind === "classic" ? "Koleksi Lainnya" : "Semua",
+  );
   const [mode, setMode] = useState<"ar" | "3d">("ar");
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState(0);
@@ -127,40 +213,107 @@ export default function ValuttonCollection({
   const [detected, setDetected] = useState(false);
   const [notice, setNotice] = useState("");
   const [capturedUrl, setCapturedUrl] = useState<string | null>(null);
-  const [modelStatus, setModelStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [modelStatus, setModelStatus] = useState<"loading" | "ready" | "error">(
+    resolvedInitial.kind === "classic" ? "ready" : "loading",
+  );
 
   const stageRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
   const viewer = useRef<ValuttonViewHandle>(null);
   const tracker = useRef<FaceTrackerHandle>(null);
 
   useEffect(() => {
-    const matched = findPremiumFrame(initialFrameId);
-    if (!matched) return;
-    const f = ALL_ITEMS.find((item) => item.id === matched.valuttonId);
-    if (f && f.id !== selected.id) {
-      setModelStatus("loading");
-      setSelected(f);
-      setSelectedFilter("Semua");
-    }
-  }, [initialFrameId, selected.id]);
+    stripRef.current?.scrollTo({ left: 0, behavior: "smooth" });
+  }, [selectedFilter]);
+
+  useEffect(() => {
+    const matched = resolveByParam(initialFrameId);
+    if (!matched || matched.id === selected.id) return;
+    setSelected(matched);
+    setSelectedFilter(matched.kind === "classic" ? "Koleksi Lainnya" : "Semua");
+    setModelStatus(matched.kind === "classic" ? "ready" : "loading");
+    if (matched.kind === "classic" && mode === "3d") setMode("ar");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFrameId]);
 
   const filteredItems = useMemo(() => {
     if (selectedFilter === "Semua") return ALL_ITEMS;
-    if (selectedFilter === "3D GLB") return ALL_ITEMS.filter((i) => i.kind === "glb");
+    if (selectedFilter === "Model 3D") {
+      return ALL_ITEMS.filter((i) => i.kind === "glb" || i.kind === "valutton");
+    }
+    if (selectedFilter === "Koleksi Lainnya") {
+      return ALL_ITEMS.filter((i) => i.kind === "classic");
+    }
     return ALL_ITEMS.filter((i) => i.shape === selectedFilter);
   }, [selectedFilter]);
+
+  const isClassic = selected.kind === "classic";
+  const live = mode === "ar";
+
+  const choose = (item: StudioItem) => {
+    if (selected.id === item.id) return;
+    setSelected(item);
+    setNotice("");
+    trackTryOn(item.id, `${item.shape} - ${item.labelLight}`);
+
+    if (item.kind === "classic") {
+      setModelStatus("ready");
+      if (mode === "3d") {
+        setMode("ar");
+        setNotice("Frame ini memakai foto 2D AR. Pilih badge 3D untuk putar 360°.");
+      }
+    } else {
+      setModelStatus("loading");
+    }
+  };
+
+  const handleFilterClick = (filter: FilterOption) => {
+    setSelectedFilter(filter);
+    setNotice("");
+
+    if (filter === "Model 3D" && selected.kind === "classic") {
+      const first3D = FORGE3D_ITEMS[0];
+      setSelected(first3D);
+      setModelStatus("loading");
+    } else if (filter === "Koleksi Lainnya" && selected.kind !== "classic") {
+      const firstClassic = CLASSIC_ITEMS[0];
+      if (firstClassic) {
+        setSelected(firstClassic);
+        setModelStatus("ready");
+        if (mode === "3d") setMode("ar");
+      }
+    }
+  };
+
+  const switchToMode = (nextMode: "ar" | "3d") => {
+    if (nextMode === "3d") {
+      setShowFit(false);
+      if (selected.kind === "classic") {
+        const flagship = FORGE3D_ITEMS[0];
+        setSelected(flagship);
+        setSelectedFilter("Model 3D");
+        setModelStatus("loading");
+        setMode("3d");
+        setNotice("Menampilkan model 3D Aviator Silver · Forge3D V8.");
+        return;
+      }
+      if (mode === "3d") return;
+      setMode("3d");
+      return;
+    }
+
+    if (mode === "ar") return;
+    setMode("ar");
+    setDetected(false);
+    setFailed(false);
+    setModelStatus(selected.kind === "classic" ? "ready" : "loading");
+    setNotice("");
+  };
 
   const reset = () => {
     setScale(1);
     setOffset(0);
     viewer.current?.reset();
-  };
-
-  const choose = (item: StudioItem) => {
-    if (selected.id === item.id) return;
-    setModelStatus("loading");
-    setSelected(item);
-    setNotice("");
   };
 
   const capture = () => {
@@ -169,6 +322,7 @@ export default function ValuttonCollection({
       setNotice("Arahkan wajah ke kamera sampai frame terdeteksi.");
       return;
     }
+    trackArStage("completed", { frameId: selected.id, frameName: selected.labelLight });
     setCapturedUrl(image);
   };
 
@@ -176,7 +330,7 @@ export default function ValuttonCollection({
     if (!capturedUrl) return;
     const link = document.createElement("a");
     link.href = capturedUrl;
-    link.download = `lunar-${selected.shape.toLowerCase()}-tryon.jpg`;
+    link.download = `lunar-${selected.id}-tryon.jpg`;
     link.click();
     setNotice("Foto berhasil disimpan.");
   };
@@ -191,7 +345,6 @@ export default function ValuttonCollection({
     }
   };
 
-  const live = mode === "ar";
   const statusLabel =
     modelStatus === "error"
       ? "Frame gagal dimuat"
@@ -202,15 +355,22 @@ export default function ValuttonCollection({
           : "Arahkan wajah";
 
   const waHref = `https://wa.me/${CS_BRANCHES[0].phoneWa}?text=${encodeURIComponent(
-    `Halo Lunar Eyewear, saya baru mencoba frame ${selected.shape} (${selected.labelLight}) di Virtual Try-On 3D. Boleh info ketersediaannya?`,
+    `Halo Lunar Eyewear, saya baru mencoba frame ${selected.shape} (${selected.labelLight}) di Virtual Try-On. Boleh info ketersediaannya?`,
   )}`;
+
+  const activeBadge =
+    selected.kind === "glb"
+      ? { text: "3D GLB", cls: "bg-[#1769ff] text-white" }
+      : selected.kind === "valutton"
+        ? { text: "3D", cls: "bg-white/20 text-white border border-white/25" }
+        : { text: "2D AR", cls: "bg-white/15 text-white/90 border border-white/20" };
 
   return (
     <div
       ref={stageRef}
       className="fixed inset-0 h-screen h-[100dvh] w-full overflow-hidden bg-[#0b1b35] select-none"
     >
-      {/* FULL-SCREEN LIVE CAMERA OR INTERACTIVE 3D MODEL */}
+      {/* FULL-SCREEN LIVE CAMERA OR INTERACTIVE 360° 3D MODEL */}
       <div
         className={`absolute inset-0 ${
           live ? "bg-[#0b1b35]" : "bg-[radial-gradient(ellipse_at_center,#1e3a6b_0%,#0b1b35_72%)]"
@@ -219,18 +379,19 @@ export default function ValuttonCollection({
         {live ? (
           <FaceTracker
             ref={tracker}
-            glassesSrc=""
-            model3DSrc={selected.model3DSrc}
-            onModelStatus={setModelStatus}
-            renderMode="3d"
+            glassesSrc={isClassic ? selected.glassesSrc ?? "" : ""}
+            model3DSrc={isClassic ? undefined : selected.model3DSrc}
+            onModelStatus={isClassic ? undefined : setModelStatus}
+            renderMode={isClassic ? "2d" : "3d"}
             fitWidthRatio={selected.fitWidthRatio}
-            ipdScaleRef={1}
+            ipdScaleRef={selected.ipdScaleRef}
             numFaces={1}
             beautyMode={false}
             scanIntro={false}
             showFaceGuide={false}
             manualScale={scale}
-            manualOffsetY={offset}
+            manualOffsetX={selected.offsetX}
+            manualOffsetY={offset + selected.offsetY}
             onCameraFailure={setFailed}
             onFaceCountChange={(n) => setDetected(n > 0)}
             className="h-full w-full object-cover"
@@ -248,11 +409,11 @@ export default function ValuttonCollection({
       {/* Subtle glass legibility scrims (top & bottom edges only) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#061020]/65 to-transparent z-10"
+        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-28 bg-gradient-to-b from-[#061020]/65 to-transparent"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-80 bg-gradient-to-t from-[#061020]/85 via-[#061020]/55 to-transparent z-10"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-80 bg-gradient-to-t from-[#061020]/90 via-[#061020]/58 to-transparent"
       />
 
       {/* FLOATING MINIMAL TOP GLASS BAR */}
@@ -271,70 +432,46 @@ export default function ValuttonCollection({
           <button
             type="button"
             aria-pressed={mode === "ar"}
-            onClick={() => {
-              if (mode === "ar") return;
-              setMode("ar");
-              setDetected(false);
-              setFailed(false);
-              setModelStatus("loading");
-            }}
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+            onClick={() => switchToMode("ar")}
+            className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
               mode === "ar" ? "bg-white text-[#0b1b35] shadow-sm" : "text-white/90 hover:text-white"
             }`}
           >
             <ScanFace size={14} />
-            <span className="sm:hidden">AR</span>
-            <span className="hidden sm:inline">Kamera AR</span>
+            <span>Kamera AR</span>
           </button>
           <button
             type="button"
             aria-pressed={mode === "3d"}
-            onClick={() => {
-              if (mode === "3d") return;
-              setMode("3d");
-              setShowFit(false);
-              setModelStatus("loading");
-            }}
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+            onClick={() => switchToMode("3d")}
+            className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
               mode === "3d" ? "bg-white text-[#0b1b35] shadow-sm" : "text-white/90 hover:text-white"
             }`}
           >
             <Box size={14} />
-            <span className="sm:hidden">3D</span>
-            <span className="hidden sm:inline">Model 3D</span>
+            <span>Model 3D</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          {onSwitchClassic && (
-            <button
-              type="button"
-              onClick={onSwitchClassic}
-              className="hidden sm:inline-flex h-10 items-center rounded-full border border-white/25 bg-[#0b1b35]/45 px-3.5 text-[11px] font-semibold text-white backdrop-blur-xl transition hover:bg-[#0b1b35]/70 cursor-pointer"
-            >
-              Koleksi Klasik
-            </button>
-          )}
-          <button
-            type="button"
-            aria-label="Layar penuh"
-            onClick={toggleFullscreen}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-[#0b1b35]/45 text-white backdrop-blur-xl transition hover:bg-[#0b1b35]/70 cursor-pointer"
-          >
-            <Maximize size={15} />
-          </button>
-        </div>
+        <button
+          type="button"
+          aria-label="Layar penuh"
+          onClick={toggleFullscreen}
+          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-[#0b1b35]/55 text-white backdrop-blur-xl transition hover:bg-[#0b1b35]/80"
+        >
+          <Maximize size={15} />
+        </button>
       </header>
 
       {/* FLOATING FIT POPOVER (Only visible when "Atur" is tapped) */}
       {live && showFit && (
-        <div className="absolute bottom-[232px] left-1/2 z-40 flex w-[min(340px,92vw)] -translate-x-1/2 items-center justify-between gap-2 rounded-2xl border border-white/25 bg-[#0b1b35]/75 px-3.5 py-2.5 text-xs font-medium text-white backdrop-blur-xl shadow-2xl">
+        <div className="absolute bottom-[236px] left-1/2 z-40 flex w-[min(340px,92vw)] -translate-x-1/2 items-center justify-between gap-2 rounded-2xl border border-white/25 bg-[#0b1b35]/80 px-3.5 py-2.5 text-xs font-medium text-white shadow-2xl backdrop-blur-xl">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               aria-label="Perkecil frame"
               onClick={() => setScale((v) => Math.max(0.7, +(v - 0.03).toFixed(2)))}
-              className="rounded-lg bg-white/15 p-2 hover:bg-white/25 cursor-pointer"
+              className="cursor-pointer rounded-lg bg-white/15 p-2 hover:bg-white/25"
             >
               <Minus size={14} />
             </button>
@@ -345,7 +482,7 @@ export default function ValuttonCollection({
               type="button"
               aria-label="Perbesar frame"
               onClick={() => setScale((v) => Math.min(1.4, +(v + 0.03).toFixed(2)))}
-              className="rounded-lg bg-white/15 p-2 hover:bg-white/25 cursor-pointer"
+              className="cursor-pointer rounded-lg bg-white/15 p-2 hover:bg-white/25"
             >
               <Plus size={14} />
             </button>
@@ -355,7 +492,7 @@ export default function ValuttonCollection({
               type="button"
               aria-label="Naikkan frame"
               onClick={() => setOffset((v) => Math.min(50, v + 3))}
-              className="rounded-lg bg-white/15 p-2 hover:bg-white/25 cursor-pointer"
+              className="cursor-pointer rounded-lg bg-white/15 p-2 hover:bg-white/25"
             >
               <ChevronUp size={14} />
             </button>
@@ -364,7 +501,7 @@ export default function ValuttonCollection({
               type="button"
               aria-label="Turunkan frame"
               onClick={() => setOffset((v) => Math.max(-50, v - 3))}
-              className="rounded-lg bg-white/15 p-2 hover:bg-white/25 cursor-pointer"
+              className="cursor-pointer rounded-lg bg-white/15 p-2 hover:bg-white/25"
             >
               <ChevronDown size={14} />
             </button>
@@ -373,7 +510,7 @@ export default function ValuttonCollection({
             type="button"
             aria-label="Reset ukuran dan posisi"
             onClick={reset}
-            className="rounded-lg bg-white/15 p-2 hover:bg-white/25 cursor-pointer"
+            className="cursor-pointer rounded-lg bg-white/15 p-2 hover:bg-white/25"
           >
             <RotateCcw size={14} />
           </button>
@@ -382,57 +519,59 @@ export default function ValuttonCollection({
 
       {/* TRANSPARENT FROSTED BOTTOM CAMERA DOCK (NO PAGE SCROLL) */}
       <div className="absolute inset-x-0 bottom-0 z-30 px-3 pb-[max(14px,env(safe-area-inset-bottom))] sm:px-6">
-        <div className="mx-auto max-w-4xl space-y-2.5">
-          {/* Row 1: Active Frame (Bold shape + Light model) + Status + Filter Pills */}
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div className="flex items-center gap-2.5 text-white drop-shadow-sm">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <strong className="text-base font-bold tracking-tight sm:text-lg">
-                    {selected.shape}
-                  </strong>
-                  {selected.kind === "glb" && (
-                    <span className="rounded-full bg-[#1769ff] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                      3D
-                    </span>
-                  )}
-                </div>
-                <p className="truncate text-[11px] font-light text-white/80">
-                  {selected.labelLight}
-                </p>
-              </div>
-              {live && !failed && (
-                <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/20 bg-[#0b1b35]/55 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-md sm:ml-2">
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      modelStatus === "ready" && detected ? "bg-emerald-400" : "bg-amber-300"
-                    }`}
-                  />
-                  <span>{statusLabel}</span>
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {FILTER_OPTIONS.map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => setSelectedFilter(f)}
-                  className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold backdrop-blur-md transition cursor-pointer ${
-                    selectedFilter === f
-                      ? "bg-white text-[#0b1b35] shadow-sm"
-                      : "border border-white/25 bg-[#0b1b35]/40 text-white/90 hover:bg-[#0b1b35]/65"
-                  }`}
+        <div className="mx-auto max-w-5xl space-y-2">
+          {/* Row 1: Active Frame (Bold shape + Light model) + Status */}
+          <div className="flex items-center justify-between gap-2 text-white drop-shadow-sm">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <strong className="text-base font-bold tracking-tight sm:text-lg">
+                  {selected.shape}
+                </strong>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${activeBadge.cls}`}
                 >
-                  {f}
-                </button>
-              ))}
+                  {activeBadge.text}
+                </span>
+              </div>
+              <p className="max-w-[75vw] truncate text-[11px] font-light text-white/85">
+                {selected.labelLight}
+              </p>
             </div>
+            {live && !failed && (
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/20 bg-[#0b1b35]/55 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-md">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    modelStatus === "ready" && detected ? "bg-[#38bdf8]" : "bg-amber-300"
+                  }`}
+                />
+                <span>{statusLabel}</span>
+              </span>
+            )}
           </div>
 
-          {/* Row 2: Transparent Horizontal Scroll Frame Strip (Zero Price Labels) */}
-          <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {/* Row 2: Dedicated Filter Pills Strip (Unclipped) */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {FILTER_OPTIONS.map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => handleFilterClick(f)}
+                className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-semibold backdrop-blur-md transition ${
+                  selectedFilter === f
+                    ? "bg-white text-[#0b1b35] shadow-sm"
+                    : "border border-white/25 bg-[#0b1b35]/45 text-white/90 hover:bg-[#0b1b35]/70"
+                }`}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+
+          {/* Row 3: Transparent Horizontal Scroll Frame Strip (Zero Price Labels) */}
+          <div
+            ref={stripRef}
+            className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
             {filteredItems.map((item) => {
               const isSelected = selected.id === item.id;
               return (
@@ -441,7 +580,7 @@ export default function ValuttonCollection({
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => choose(item)}
-                  className={`relative flex w-[112px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border p-1.5 text-left backdrop-blur-xl transition active:scale-95 cursor-pointer sm:w-[126px] ${
+                  className={`relative flex w-[112px] shrink-0 cursor-pointer snap-start flex-col overflow-hidden rounded-2xl border p-1.5 text-left backdrop-blur-xl transition active:scale-95 sm:w-[126px] ${
                     isSelected
                       ? "border-white bg-white/95 shadow-lg ring-2 ring-[#1769ff]"
                       : "border-white/25 bg-white/15 hover:bg-white/25"
@@ -455,9 +594,17 @@ export default function ValuttonCollection({
                       loading="lazy"
                       className="h-full w-full object-contain"
                     />
-                    {item.kind === "glb" && (
-                      <span className="absolute left-1 top-1 rounded bg-[#0b1b35]/90 px-1.5 py-0.5 text-[8px] font-bold tracking-wider text-white">
+                    {item.kind !== "classic" ? (
+                      <span
+                        className={`absolute left-1 top-1 rounded px-1.5 py-0.5 text-[8px] font-bold tracking-wider text-white ${
+                          item.kind === "glb" ? "bg-[#1769ff]" : "bg-[#0b1b35]/85"
+                        }`}
+                      >
                         3D
+                      </span>
+                    ) : (
+                      <span className="absolute left-1 top-1 rounded bg-[#4f5d6e]/85 px-1.5 py-0.5 text-[8px] font-bold tracking-wider text-white">
+                        2D
                       </span>
                     )}
                     {isSelected && (
@@ -494,10 +641,10 @@ export default function ValuttonCollection({
                 <button
                   type="button"
                   onClick={() => setShowFit((v) => !v)}
-                  className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold backdrop-blur-xl transition cursor-pointer ${
+                  className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold backdrop-blur-xl transition ${
                     showFit
                       ? "border-[#1769ff] bg-[#1769ff] text-white"
-                      : "border-white/25 bg-[#0b1b35]/50 text-white hover:bg-[#0b1b35]/75"
+                      : "border-white/25 bg-[#0b1b35]/55 text-white hover:bg-[#0b1b35]/80"
                   }`}
                 >
                   <SlidersHorizontal size={14} />
@@ -509,7 +656,7 @@ export default function ValuttonCollection({
                     type="button"
                     aria-label="Perkecil 3D"
                     onClick={() => viewer.current?.zoom(1.15)}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-[#0b1b35]/50 text-white backdrop-blur-xl cursor-pointer"
+                    className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-[#0b1b35]/55 text-white backdrop-blur-xl"
                   >
                     <Minus size={15} />
                   </button>
@@ -517,7 +664,7 @@ export default function ValuttonCollection({
                     type="button"
                     aria-label="Perbesar 3D"
                     onClick={() => viewer.current?.zoom(0.85)}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-[#0b1b35]/50 text-white backdrop-blur-xl cursor-pointer"
+                    className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-[#0b1b35]/55 text-white backdrop-blur-xl"
                   >
                     <Plus size={15} />
                   </button>
@@ -525,20 +672,11 @@ export default function ValuttonCollection({
                     type="button"
                     aria-label="Putar 3D"
                     onClick={() => viewer.current?.rotate()}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-[#0b1b35]/50 text-white backdrop-blur-xl cursor-pointer"
+                    className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-[#0b1b35]/55 text-white backdrop-blur-xl"
                   >
                     <RotateCw size={15} />
                   </button>
                 </div>
-              )}
-              {onSwitchClassic && (
-                <button
-                  type="button"
-                  onClick={onSwitchClassic}
-                  className="inline-flex sm:hidden h-10 items-center rounded-full border border-white/25 bg-[#0b1b35]/50 px-3 text-[11px] font-semibold text-white backdrop-blur-xl cursor-pointer"
-                >
-                  Klasik
-                </button>
               )}
             </div>
 
@@ -548,7 +686,7 @@ export default function ValuttonCollection({
                 aria-label="Ambil dan simpan foto"
                 disabled={failed || modelStatus !== "ready"}
                 onClick={capture}
-                className="flex h-14 w-14 items-center justify-center rounded-full border-4 border-white/90 bg-[#1769ff] text-white shadow-xl transition hover:scale-105 active:scale-95 disabled:opacity-45 cursor-pointer"
+                className="flex h-14 w-14 cursor-pointer items-center justify-center rounded-full border-4 border-white/90 bg-[#1769ff] text-white shadow-xl transition hover:scale-105 active:scale-95 disabled:opacity-45"
               >
                 <Camera size={22} />
               </button>
@@ -559,7 +697,7 @@ export default function ValuttonCollection({
                 <Link
                   href={`/marketplace/product/${selected.slug}`}
                   aria-label="Lihat produk"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-[#0b1b35]/50 text-white backdrop-blur-xl transition hover:bg-[#0b1b35]/75"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-[#0b1b35]/55 text-white backdrop-blur-xl transition hover:bg-[#0b1b35]/80"
                 >
                   <ShoppingBag size={16} />
                 </Link>
@@ -606,7 +744,7 @@ export default function ValuttonCollection({
                 type="button"
                 aria-label="Tutup"
                 onClick={() => setCapturedUrl(null)}
-                className="rounded-full bg-[#f4f7fb] p-2 text-[#0b1b35] hover:bg-[#dce4ee] cursor-pointer"
+                className="cursor-pointer rounded-full bg-[#f4f7fb] p-2 text-[#0b1b35] hover:bg-[#dce4ee]"
               >
                 <X size={16} />
               </button>
@@ -623,7 +761,7 @@ export default function ValuttonCollection({
               <button
                 type="button"
                 onClick={downloadCaptured}
-                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#0b1b35] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1769ff] cursor-pointer"
+                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#0b1b35] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1769ff]"
               >
                 <Download size={14} />
                 <span>Simpan Foto</span>

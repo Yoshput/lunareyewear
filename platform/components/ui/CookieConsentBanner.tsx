@@ -38,7 +38,7 @@ export default function CookieConsentBanner() {
     if (revoke) window.location.reload();
   }
 
-  if (admin || pathname.startsWith("/admin")) return null;
+  if (admin || pathname.startsWith("/admin") || pathname.startsWith("/try-on")) return null;
   if (!isVisible) return null;
 
   return (
