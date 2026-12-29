@@ -14,28 +14,32 @@ interface GlbFrameItem {
   material: string;
   url: string;
   href: string;
+  /** Show in lightweight 4-model mobile carousel */
+  mobile?: boolean;
   /** Optional extra yaw in radians if model exported sideways/backwards */
   baseYaw?: number;
 }
 
 const GLB_FRAMES: GlbFrameItem[] = [
   {
-    id: "sculpt-studio",
-    name: "Lunar Classic II",
-    shapeId: "Optical 3D",
-    shapeEn: "Optical 3D",
-    material: "3D Model · Acetate & hinge",
-    url: "/glasses/glb/glasses_2.glb",
+    id: "sunglasses-real-3d",
+    name: "Lunar Noir Sun",
+    shapeId: "Sunglasses",
+    shapeEn: "Sunglasses",
+    material: "3D Model · Glossy acetate",
+    url: "/glasses/forge3dassets/sunglasses-real.glb",
     href: "/katalog",
+    mobile: true,
   },
   {
-    id: "atelier-pbr",
-    name: "Lunar Atelier",
-    shapeId: "Signature PBR",
-    shapeEn: "Signature PBR",
-    material: "3D Model · Full PBR detail",
-    url: "/glasses/glb/glasses%20(1)baru.glb",
+    id: "caramel-frame-3d",
+    name: "Lunar Caramel",
+    shapeId: "Caramel Panto",
+    shapeEn: "Caramel Panto",
+    material: "3D Model · Translucent acetate",
+    url: "/glasses/forge3dassets/caramel-frame.glb",
     href: "/katalog",
+    mobile: true,
   },
   {
     id: "cat-eye-3d",
@@ -45,6 +49,7 @@ const GLB_FRAMES: GlbFrameItem[] = [
     material: "3D Model · Pastel acetate",
     url: "/glasses/forge3dassets/cateye-pastel-v2.glb",
     href: "/katalog",
+    mobile: true,
   },
   {
     id: "aviator-silver-v8",
@@ -53,6 +58,16 @@ const GLB_FRAMES: GlbFrameItem[] = [
     shapeEn: "Aviator",
     material: "3D Model · Brushed metal",
     url: "/glasses/forge3dassets/aviator-silver-v8.glb",
+    href: "/katalog",
+    mobile: true,
+  },
+  {
+    id: "sculpt-studio",
+    name: "Lunar Classic II",
+    shapeId: "Optical 3D",
+    shapeEn: "Optical 3D",
+    material: "3D Model · Acetate & hinge",
+    url: "/glasses/glb/glasses_2.glb",
     href: "/katalog",
   },
   {
@@ -148,6 +163,11 @@ export default function HeroExhibition() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [loadedCount, setLoadedCount] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [activeFrames] = useState<GlbFrameItem[]>(() =>
+    typeof window !== "undefined" && window.innerWidth < 768
+      ? GLB_FRAMES.filter((f) => f.mobile)
+      : GLB_FRAMES,
+  );
 
   const dragRef = useRef({
     active: false,
@@ -212,7 +232,7 @@ export default function HeroExhibition() {
     const shadowTex = createSoftShadowTexture();
     const shadowGeo = new THREE.PlaneGeometry(3.1, 1.35);
 
-    const total = GLB_FRAMES.length;
+    const total = activeFrames.length;
     const step = TAU / total;
 
     const slots: Array<{
@@ -221,7 +241,7 @@ export default function HeroExhibition() {
       shadow: THREE.Mesh;
       loaded: boolean;
       loadAlpha: number;
-    }> = GLB_FRAMES.map(() => {
+    }> = activeFrames.map(() => {
       const group = new THREE.Group();
       const modelHolder = new THREE.Group();
       group.add(modelHolder);
@@ -248,7 +268,7 @@ export default function HeroExhibition() {
 
     // Load lightest GLBs first so the 3D scene appears fast, then heavy PBR models
     const startLoad = (idx: number) => {
-      const item = GLB_FRAMES[idx];
+      const item = activeFrames[idx];
       loader.load(
         item.url,
         (gltf) => {
@@ -275,7 +295,7 @@ export default function HeroExhibition() {
 
                 // Mobile-smooth PBR reflections for Forge3D Cat-Eye: replace expensive
                 // KHR_materials_transmission full-screen pass with crisp clearcoat + alpha.
-                if (item.id === "cat-eye-3d") {
+                if (item.id === "cat-eye-3d" || item.id === "caramel-frame-3d") {
                   const phys = m as THREE.MeshPhysicalMaterial;
                   if ("transmission" in phys) phys.transmission = 0;
                   if (isLens) {
@@ -295,11 +315,11 @@ export default function HeroExhibition() {
                     phys.clearcoat = 0.85;
                     phys.envMapIntensity = 1.25;
                   } else if (/hinge|screw|core|recess/i.test(std.name)) {
-                    phys.envMapIntensity = 1.6;
+                    phys.envMapIntensity = 1.7;
                   } else {
-                    // Frame, Edge, Temple_L, Temple_R: glossy translucent pastel acetate
+                    // Glossy translucent acetate revealing internal golden hinge & core wire
                     phys.transparent = true;
-                    phys.opacity = 0.9;
+                    phys.opacity = item.id === "caramel-frame-3d" ? 0.86 : 0.9;
                     phys.roughness = 0.08;
                     phys.clearcoat = 1.0;
                     phys.clearcoatRoughness = 0.05;
@@ -334,6 +354,29 @@ export default function HeroExhibition() {
                     phys.clearcoat = 0.6;
                     phys.clearcoatRoughness = 0.08;
                     phys.envMapIntensity = 1.65;
+                  }
+                  phys.needsUpdate = true;
+                } else if (item.id === "sunglasses-real-3d") {
+                  const phys = m as THREE.MeshPhysicalMaterial;
+                  if ("transmission" in phys) phys.transmission = 0;
+                  if (isLens) {
+                    // Preserve native dark smoke tint while eliminating costly transmission pass
+                    phys.transparent = true;
+                    phys.opacity = 0.72;
+                    phys.roughness = 0.04;
+                    phys.metalness = 0.14;
+                    phys.clearcoat = 1.0;
+                    phys.clearcoatRoughness = 0.02;
+                    phys.envMapIntensity = 1.75;
+                    phys.depthWrite = false;
+                  } else if (/hinge|screw|recess/i.test(std.name)) {
+                    phys.envMapIntensity = 1.65;
+                  } else {
+                    // Glossy black acetate frame, edge, nosepads, and temples
+                    phys.roughness = 0.14;
+                    phys.clearcoat = 1.0;
+                    phys.clearcoatRoughness = 0.06;
+                    phys.envMapIntensity = 1.35;
                   }
                   phys.needsUpdate = true;
                 } else if (isLens) {
@@ -374,13 +417,11 @@ export default function HeroExhibition() {
       );
     };
 
-    const activeIds = isMobileInit
-      ? [1, 2, 3, 5] // lightest 4 models on mobile (134KB, 780KB, 817KB, 2.32MB)
-      : [1, 2, 3, 5, 0, 4];
-    activeIds.forEach((idx, orderPos) => {
+    // Load flagship lightweight Forge3D models first, then remaining models sequentially
+    activeFrames.forEach((_, idx) => {
       window.setTimeout(() => {
         if (!disposed) startLoad(idx);
-      }, orderPos === 0 ? 0 : orderPos * 260);
+      }, idx === 0 ? 0 : idx * 240);
     });
 
     // Animation state
@@ -561,7 +602,7 @@ export default function HeroExhibition() {
     setIsDragging(false);
   };
 
-  const active = GLB_FRAMES[activeIndex] || GLB_FRAMES[0];
+  const active = activeFrames[activeIndex] || activeFrames[0];
 
   return (
     <div
