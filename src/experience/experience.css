@@ -1428,49 +1428,139 @@ button:disabled {
   object-fit: cover;
   object-position: top center;
 }
-.store-hours-poster {
-  margin-top: 14px;
+/* Flush balanced alignment for #visit StoreLocation + standalone hours poster banner */
+.store-layout {
+  align-items: stretch;
+  gap: clamp(28px, 4vw, 56px);
+}
+.store-gallery {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px;
+  flex-direction: column;
+}
+.store-feature {
+  border-radius: 18px;
+}
+.store-details {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.store-details h3 {
+  margin-top: 0;
+}
+.store-details > .live-map {
+  margin-top: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   border-radius: 16px;
+  overflow: hidden;
+  min-height: 250px;
+}
+.store-details > .live-map iframe {
+  flex: 1;
+  min-height: 220px;
+  height: auto;
+}
+.store-hours-band {
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  padding: 20px 24px;
+  border-radius: 22px;
   border: 1px solid #dce4ee;
   background: #f7f9fc;
-  color: #0b1b35;
-  text-decoration: none;
-  transition: border-color 0.2s ease, transform 0.2s ease;
 }
-.store-hours-poster:hover {
-  border-color: #1769ff;
-  transform: translateY(-2px);
-}
-.store-hours-poster img {
-  width: 68px;
-  height: 90px;
-  border-radius: 10px;
-  object-fit: cover;
-  object-position: top;
+.store-hours-thumb {
+  position: relative;
+  width: 96px;
+  height: 128px;
+  padding: 0;
+  border: 1px solid #dce4ee;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0b1b35;
+  cursor: zoom-in;
   flex-shrink: 0;
+  transition: transform 0.2s ease, border-color 0.2s ease;
 }
-.store-hours-poster strong {
+.store-hours-thumb:hover {
+  transform: translateY(-2px);
+  border-color: #1769ff;
+}
+.store-hours-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
   display: block;
+}
+.store-hours-zoom {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: rgba(11, 27, 53, 0.78);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+}
+.store-hours-info h3 {
   font-family: "Inter", sans-serif;
-  font-size: 13px;
+  font-size: 18px;
   font-weight: 700;
+  color: #0b1b35;
+  letter-spacing: -0.02em;
 }
-.store-hours-poster span {
-  display: block;
-  margin-top: 3px;
-  font-size: 12px;
+.store-hours-info p {
+  margin-top: 4px;
+  font-size: 13px;
   color: #526175;
 }
-.store-hours-poster small {
+.store-hours-pills {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.store-hours-pills > div {
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: 1px solid #dce4ee;
+  background: #ffffff;
+}
+.store-hours-pills strong {
   display: block;
-  margin-top: 5px;
-  font-size: 11px;
-  font-weight: 600;
+  font-family: "Inter", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0b1b35;
+}
+.store-hours-pills span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
   color: #1769ff;
+  font-weight: 600;
+}
+.store-hours-cta {
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .store-hours-band {
+    grid-template-columns: 1fr;
+    justify-items: start;
+    padding: 18px;
+    gap: 16px;
+  }
+  .store-hours-cta {
+    width: 100%;
+    justify-content: center;
+  }
 }
 @media (max-width: 768px) {
   .hero-exhibition,

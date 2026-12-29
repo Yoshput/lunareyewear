@@ -14,6 +14,7 @@ export default function StoreLocation() {
   const { tr, language } = useLanguage();
   const [active, setActive] = useState(0);
   const [expanded, setExpanded] = useState(false);
+  const [hoursOpen, setHoursOpen] = useState(false);
   const photo = storePhotos[active];
   return (
     <section id="visit" className="store-section section">
@@ -95,25 +96,6 @@ export default function StoreLocation() {
           <a className="store-phone" href="tel:+6285258687315">
             {business.phone}
           </a>
-          <a
-            href="https://www.instagram.com/p/DhhX7sLxPpv/"
-            target="_blank"
-            rel="noreferrer"
-            className="store-hours-poster"
-            aria-label="Info Jam Operasional Spesial Tahun Baru Lunar Eyewear"
-          >
-            <img
-              src="/images/promos/jam-operasional-nataru.webp"
-              alt="Info jam operasional spesial tahun baru 2026/2027 Lunar Eyewear"
-              loading="lazy"
-              decoding="async"
-            />
-            <div>
-              <strong>Info Jam Operasional</strong>
-              <span>31 Des &amp; 1 Jan · 11.00 - 20.00 WIB</span>
-              <small>Buka postingan Instagram ↗</small>
-            </div>
-          </a>
           <p className="demo-note">
             {tr("Please confirm opening hours with our team before visiting.")}
           </p>
@@ -133,6 +115,65 @@ export default function StoreLocation() {
           </div>
         </div>
       </div>
+
+      {/* Balanced standalone Hours Poster Banner (opens in-page lightbox, no Instagram redirect) */}
+      <div className="store-hours-band">
+        <button
+          type="button"
+          className="store-hours-thumb"
+          onClick={() => setHoursOpen(true)}
+          aria-label="Perbesar poster info jam operasional Lunar Eyewear"
+        >
+          <img
+            src="/images/promos/jam-operasional-nataru.webp"
+            alt="Poster info jam operasional spesial tahun baru 2026/2027 Lunar Eyewear"
+            loading="lazy"
+            decoding="async"
+          />
+          <span className="store-hours-zoom" aria-hidden="true">
+            <Maximize2 size={14} />
+          </span>
+        </button>
+
+        <div className="store-hours-info">
+          <h3>Info Jam Operasional Spesial Tahun Baru</h3>
+          <p>
+            Klik poster di samping untuk melihat tampilan penuh langsung di halaman ini.
+          </p>
+          <div className="store-hours-pills">
+            <div>
+              <strong>31 Des · Kamis</strong>
+              <span>11.00 - 20.00 WIB</span>
+            </div>
+            <div>
+              <strong>01 Jan · Jumat</strong>
+              <span>11.00 - 20.00 WIB</span>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="button dark store-hours-cta"
+          onClick={() => setHoursOpen(true)}
+        >
+          <span>Lihat Poster</span>
+          <Maximize2 size={15} />
+        </button>
+      </div>
+
+      {hoursOpen && (
+        <Modal
+          title="Info Jam Operasional Lunar Eyewear"
+          onClose={() => setHoursOpen(false)}
+        >
+          <img
+            className="store-lightbox-image"
+            src="/images/promos/jam-operasional-nataru.webp"
+            alt="Poster info jam operasional spesial tahun baru 2026/2027 Lunar Eyewear"
+          />
+        </Modal>
+      )}
       {expanded && (
         <Modal title={tr(photo.caption)} onClose={() => setExpanded(false)}>
           <img
