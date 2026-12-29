@@ -25,7 +25,7 @@ export default function AdminLayoutClient({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [currentUser, setCurrentUser] = useState<SafeAdminUser | null>(initialUser);
-  const [checkingAuth, setCheckingAuth] = useState(!initialUser);
+  const [authStatusText, setAuthStatusText] = useState("Memverifikasi Sesi Admin...");
 
   const handleToggleSidebar = () => {
     if (typeof window !== "undefined" && window.innerWidth < 1024) {
@@ -45,36 +45,38 @@ export default function AdminLayoutClient({
 
   // If on login page, render children directly
   const isAuthPage = pathname === "/admin/login";
-  
 
   useEffect(() => {
-    if (isAuthPage) {
-      setCheckingAuth(false);
-      return;
-    }
+    if (isAuthPage) return;
 
     if (!currentUser) {
-      // Check me endpoint
-      fetch("/api/admin/auth/me")
+      let cancelled = false;
+      const redirectToLogin = () => {
+        if (cancelled) return;
+        setAuthStatusText("Mengalihkan ke halaman login...");
+        router.replace("/admin/login");
+      };
+
+      fetch("/api/admin/auth/me", { cache: "no-store" })
         .then((res) => {
           if (!res.ok) throw new Error("Unauthorized");
           return res.json();
         })
         .then((data) => {
+          if (cancelled) return;
           if (data.success && data.user) {
             setCurrentUser(data.user);
           } else {
-            router.push("/admin/login");
+            redirectToLogin();
           }
         })
         .catch(() => {
-          router.push("/admin/login");
-        })
-        .finally(() => {
-          setCheckingAuth(false);
+          redirectToLogin();
         });
-    } else {
-      setCheckingAuth(false);
+
+      return () => {
+        cancelled = true;
+      };
     }
   }, [pathname, currentUser, isAuthPage, router]);
 
@@ -82,12 +84,13 @@ export default function AdminLayoutClient({
     return <>{children}</>;
   }
 
-  if (checkingAuth && !currentUser) {
-    // Consistent with AdminEntryLoader visual language - ivory bg + brand logo + spinner
+  // Never mount protected Admin shell, sidebar polling, or server redirect children
+  // while currentUser is null (prevents 401 storms and React #310 redirect collisions).
+  if (!currentUser) {
     return (
       <div
         role="status"
-        aria-label="Memverifikasi sesi admin..."
+        aria-label={authStatusText}
         className="fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-[#f7f9fc] px-4"
       >
         <div className="flex flex-col items-center text-center max-w-sm mx-auto w-full">
@@ -104,7 +107,7 @@ export default function AdminLayoutClient({
               <div className="absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-[#0b1b35] via-[#1769ff] to-[#60a5fa] rounded-full animate-[progressIndeterminate_1.4s_ease-in-out_infinite]" />
             </div>
             <p className="text-xs font-bold text-isy-emerald tracking-wide">
-              Memverifikasi Sesi Admin...
+              {authStatusText}
             </p>
           </div>
         </div>

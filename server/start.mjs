@@ -262,6 +262,26 @@ async function main() {
   // Legacy/standalone landing CMS fallback
   app.use("/api/lunar", cms);
 
+  // Instant HTTP 302 redirect to /admin/login for unauthenticated browser visits to /admin*
+  app.use((req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") return next();
+    const pathname = (req.originalUrl || "").split("?")[0] || "/";
+    if (
+      (pathname === "/admin" || pathname.startsWith("/admin/")) &&
+      pathname !== "/admin/login" &&
+      !req.headers["rsc"] &&
+      !req.headers["next-router-state-tree"]
+    ) {
+      const cookieHeader = String(req.headers.cookie || "");
+      const hasSessionCookie = /(?:^|;\s*)lunar_admin_session=[^;\s]+/.test(cookieHeader);
+      if (!hasSessionCookie) {
+        res.setHeader("Cache-Control", "no-store");
+        return res.redirect(302, "/admin/login");
+      }
+    }
+    return next();
+  });
+
   // Handle Next.js routes directly in-process (zero second port, zero spawn, Hostinger-safe)
   app.use((req, res, next) => {
     if (!isPlatformPath(req.originalUrl)) {
