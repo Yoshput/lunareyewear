@@ -128,7 +128,7 @@ const FaceTracker = forwardRef<FaceTrackerHandle, Props>(
     {
       glassesSrc,
       fitWidthRatio,
-      ipdScaleRef = 1.5,
+      ipdScaleRef,
       numFaces = 1,
       className = "",
       beautyMode = false,
@@ -366,9 +366,12 @@ const FaceTracker = forwardRef<FaceTrackerHandle, Props>(
           } catch (err) {
             if (active && location.pathname === "/try-on" && (err as Error).name === "NotAllowedError") trackArStage("camera_denied");
             if (active) {
-              setCameraError(
-                "Kamera tidak dapat diakses. Mohon beri izin akses kamera di browser Anda."
-              );
+              const name = (err as Error).name;
+              setCameraError(name === "NotReadableError" || name === "AbortError"
+                ? "Kamera sedang dipakai atau belum siap. Hentikan kamera di tab atau aplikasi lain, lalu coba lagi."
+                : name === "NotFoundError"
+                  ? "Kamera tidak ditemukan. Hubungkan kamera, lalu coba lagi."
+                  : "Kamera tidak dapat diakses. Periksa izin kamera di browser Anda.");
             }
             return;
           }
@@ -664,7 +667,7 @@ const FaceTracker = forwardRef<FaceTrackerHandle, Props>(
                   isTinted={isTinted}
                   style={style}
                   fitWidthRatio={fitWidthRatio}
-                  ipdScaleRef={ipdScaleRef}
+                  ipdScaleRef={ipdScaleRef ?? 1}
                   yOffsetRatio={yOffsetRatio}
                   maxFaces={numFaces}
                   pivotOffset={pivotOffset}
@@ -686,7 +689,7 @@ const FaceTracker = forwardRef<FaceTrackerHandle, Props>(
                   videoHeight={videoSize.height}
                   glassesSrc={glassesSrc}
                   fitWidthRatio={fitWidthRatio}
-                  ipdScaleRef={ipdScaleRef}
+                  ipdScaleRef={ipdScaleRef ?? 1.5}
                   maxFaces={numFaces}
                   manualOffsetX={manualOffsetX}
                   manualOffsetY={manualOffsetY}

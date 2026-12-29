@@ -118,52 +118,24 @@ const ValuttonModelView = forwardRef<
 
       const loader = new GLTFLoader();
       loader.setMeshoptDecoder(MeshoptDecoder);
-      const isCatEye = glbSrc.includes("cateye-pastel-v2");
-      const isAviator = glbSrc.includes("aviator-silver-v8");
-
       loader.load(
         glbSrc,
         (gltf) => {
-          if (disposed) return;
+          if (disposed) {
+            disposeValuttonModel(gltf.scene);
+            return;
+          }
+          valuttonModel = gltf.scene;
+          // Keep the exported finish and the full length of each temple.
           gltf.scene.traverse((obj) => {
-            if (!(obj as THREE.Mesh).isMesh) return;
-            const mesh = obj as THREE.Mesh;
-            const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-            mats.forEach((m) => {
-              const phys = m as THREE.MeshPhysicalMaterial;
-              const name = (phys.name || "").toLowerCase();
-              const isLens = name.includes("lens") || name.includes("glass");
-              if ("transmission" in phys) phys.transmission = 0;
-              if (isLens) {
-                phys.transparent = true;
-                phys.opacity = isAviator ? 0.36 : 0.16;
-                if (isCatEye) phys.color.set("#e6f0ff");
-                phys.roughness = 0.03;
-                phys.metalness = isAviator ? 0.18 : 0.12;
-                phys.clearcoat = 1.0;
-                phys.clearcoatRoughness = 0.02;
-                phys.envMapIntensity = 1.85;
-                phys.depthWrite = false;
-              } else if (name.includes("pad") || name.includes("sleeve")) {
-                phys.transparent = true;
-                phys.opacity = name.includes("pad") ? 0.56 : 0.68;
-                phys.roughness = 0.16;
-                phys.clearcoat = 0.75;
-                phys.envMapIntensity = 1.25;
-              } else if (isAviator) {
-                phys.metalness = 0.92;
-                phys.roughness = 0.14;
-                phys.clearcoat = 0.6;
-                phys.envMapIntensity = 1.7;
-              } else {
-                phys.transparent = true;
-                phys.opacity = 0.9;
-                phys.roughness = 0.08;
-                phys.clearcoat = 1.0;
-                phys.envMapIntensity = 1.5;
+            if (!(obj instanceof THREE.Mesh)) return;
+            const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+            for (const material of materials) {
+              if (/^Lens_/i.test(obj.name)) {
+                material.depthWrite = false;
+                material.side = THREE.FrontSide;
               }
-              phys.needsUpdate = true;
-            });
+            }
           });
 
           const box = new THREE.Box3().setFromObject(gltf.scene);

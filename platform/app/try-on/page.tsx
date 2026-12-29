@@ -1,4 +1,6 @@
-"use client";
+import fs from "node:fs";
+import path from "node:path";
+import { frameLabel, inspectWebAR, type LibraryFrame, maxFrameBytes } from "@/lib/webArContract";
 
 /**
  * app/try-on/page.tsx · Lunar Eyewear
@@ -8,6 +10,32 @@
 
 import { Suspense } from "react";
 import TryOnExperience from "@/components/try-on/TryOnExperience";
+
+// Public frames are opt-in at build time. A browser import never writes here.
+function catalog() {
+  const url = "/glasses/webar/collection";
+  const directory = path.join(process.cwd(), "public", url);
+  const items: LibraryFrame[] = [];
+  if (!fs.existsSync(directory)) return items;
+  const files = fs.readdirSync(directory, { withFileTypes: true });
+  for (const file of files) {
+    if (!file.isFile() || !/\.glb$/i.test(file.name)) continue;
+    const src = path.join(directory, file.name);
+    try {
+      if (fs.statSync(src).size >= maxFrameBytes) throw Error("GLB melebihi batas 1 MB");
+      const info = inspectWebAR(fs.readFileSync(src));
+      const base = file.name.replace(/(?:\.ar)?\.glb$/i, "");
+      const photo = files.find(f => f.isFile() && [".webp", ".png", ".jpg"].some(ext => f.name === base + ext));
+      items.push({ ...info, name: frameLabel(file.name), id: "catalog-" + file.name,
+        url: url + "/" + encodeURIComponent(file.name),
+        thumbnail: photo ? url + "/" + encodeURIComponent(photo.name) : undefined,
+      });
+    } catch (err) {
+      console.warn("GLB WebAR dilewati", file.name, err);
+    }
+  }
+  return items;
+}
 
 export default function TryOnPage() {
   return (
@@ -21,7 +49,7 @@ export default function TryOnPage() {
         </div>
       }
     >
-      <TryOnExperience />
+      <TryOnExperience catalog={catalog()} />
     </Suspense>
   );
 }

@@ -63,6 +63,8 @@ export function useFaceTracking(
       let lastDetectTs = 0;
       // Minimum interval between inferences: ~30ms (~33 FPS) to match native camera frame rates
       // and protect 90Hz / 120Hz mobile screens from thermal throttling.
+      // Native callbacks already represent distinct frames. Quantized callback
+      // times (e.g. 29 ms between two frames) must not halve a 30 fps feed.
       const MIN_FRAME_INTERVAL = 30;
 
       // Check if native requestVideoFrameCallback is supported (modern Chrome / Android)
@@ -74,7 +76,7 @@ export function useFaceTracking(
         // Ensure video has enough decoded frame data
         if (video.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA && video.videoWidth > 0) {
           const elapsed = now - lastDetectTs;
-          if (elapsed >= MIN_FRAME_INTERVAL) {
+          if (elapsed >= (hasRVFC ? 24 : MIN_FRAME_INTERVAL)) {
             lastDetectTs = now;
             const deltaTime = Math.min(now - lastPerfTs, 200);
             lastPerfTs = now;

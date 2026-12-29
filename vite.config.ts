@@ -14,7 +14,10 @@ function buildPlatformProxy(target) {
     },
   };
   for (const prefix of PLATFORM_PREFIXES) {
-    proxy[prefix] = {
+    const route = prefix === "/glasses"
+      ? "^/glasses/(?!glb(?:/|$)|forge3dassets(?:/|$))"
+      : prefix;
+    proxy[route] = {
       target,
       changeOrigin: false,
       xfwd: true,
@@ -25,6 +28,7 @@ function buildPlatformProxy(target) {
 }
 
 export default defineConfig({
+  optimizeDeps: { esbuildOptions: { target: "es2022" } },
   plugins: [
     react(),
     {

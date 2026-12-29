@@ -115,13 +115,12 @@ export async function createValuttonModel(frame: ValuttonFrame, ar = false) {
     joint.position.set(p.x, p.y, -0.018);
     group.add(joint);
 
-    // Short temples in AR avoid drawing through cheeks without a depth sensor
-    const length = ar ? 0.16 : 0.90;
+    const length = 0.90;
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(p.x, p.y, -0.016),
       new THREE.Vector3(p.x * 1.005, p.y, -length * 0.5),
-      new THREE.Vector3(p.x * (ar ? 1 : 0.94), p.y - (ar ? 0 : 0.024), -length * 0.85),
-      new THREE.Vector3(p.x * (ar ? 1 : 0.86), p.y - (ar ? 0.004 : 0.115), -length),
+      new THREE.Vector3(p.x * 0.94, p.y - 0.024, -length * 0.85),
+      new THREE.Vector3(p.x * 0.86, p.y - 0.115, -length),
     ]);
     const temple = new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.0085, 8, false), edge);
     const vertices = temple.geometry.getAttribute("position");
@@ -131,11 +130,22 @@ export async function createValuttonModel(frame: ValuttonFrame, ar = false) {
       vertices.setY(j, axis.y + (vertices.getY(j) - axis.y) * (1.15 + 1.15 * Math.exp(-t * 5)));
     }
     temple.geometry.computeVertexNormals();
+    temple.name = i === 0 ? "Temple_left" : "Temple_right";
     group.add(temple);
   });
 
   // Studio covers & contours are already dead-level (0.00 deg); keep zero artificial rotation
   const leveled = new THREE.Group();
+  if (ar) {
+    const crossings: number[] = [];
+    frame.frontContour.forEach(([x, y], i, points) => {
+      const [nx, ny] = points[(i + 1) % points.length];
+      if ((x < midX) !== (nx < midX)) crossings.push(y + ((midX - x) / (nx - x)) * (ny - y));
+    });
+    group.position.y = crossings.length >= 2
+      ? ((Math.min(...crossings) + Math.max(...crossings)) / 2 - midY) / width : -0.06;
+    group.position.z = depth;
+  }
   leveled.add(group);
   return leveled;
 }
@@ -148,8 +158,9 @@ export function disposeValuttonModel(group: THREE.Object3D) {
     obj.geometry.dispose();
     (Array.isArray(obj.material) ? obj.material : [obj.material]).forEach(mat => {
       materials.add(mat);
-      const map = (mat as THREE.MeshBasicMaterial).map;
-      if (map) textures.add(map);
+      for (const value of Object.values(mat)) {
+        if (value instanceof THREE.Texture) textures.add(value);
+      }
     });
   });
   materials.forEach(m => m.dispose());

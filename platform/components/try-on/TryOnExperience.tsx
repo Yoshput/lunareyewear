@@ -50,7 +50,8 @@ import {
 import type { NormalizedLandmark } from "@mediapipe/tasks-vision";
 import FaceTracker, { type FaceTrackerHandle } from "@/components/ar/FaceTracker";
 import PhotoTryOnCanvas, { type PhotoTryOnHandle } from "./PhotoTryOnCanvas";
-import ValuttonCollection from "./ValuttonCollection";
+import ValuttonCollection, { isForgeFrame } from "./ValuttonCollection";
+import type { LibraryFrame } from "@/lib/webArContract";
 import { findPremiumFrame } from "@/lib/premiumCollection";
 import manifestRaw from "@/public/glasses/manifest.json";
 import { getFrameCalibration } from "@/lib/tryOnCalibration";
@@ -86,7 +87,7 @@ const tryOnManifest = (manifestRaw as GlassesMeta[]).filter(
   (g) => g.id === "none" || g.isRealPhoto === true
 );
 
-export default function TryOnExperience() {
+export default function TryOnExperience({catalog = []}: {catalog?: LibraryFrame[]}) {
   const searchParams = useSearchParams();
   const isDebugAR = searchParams?.get("debugAR") === "1";
 
@@ -113,7 +114,7 @@ export default function TryOnExperience() {
   const [selectedIndex, setSelectedIndex] = useState(initialIndex);
   const requestedFrameParam = searchParams?.get("frame");
   const initialPremiumFrame = findPremiumFrame(requestedFrameParam);
-  const [valuttonOpen, setValuttonOpen] = useState(!requestedFrameParam || Boolean(initialPremiumFrame));
+  const [valuttonOpen, setValuttonOpen] = useState(!requestedFrameParam || Boolean(initialPremiumFrame) || isForgeFrame(requestedFrameParam) || catalog.some(item => item.id === requestedFrameParam));
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
   // Manual Adjustment States (Size, X/Y Position, Rotation)
@@ -429,7 +430,7 @@ export default function TryOnExperience() {
   useEffect(() => {
     const requestedFrame = searchParams?.get("frame");
     if (!requestedFrame) return;
-    if (findPremiumFrame(requestedFrame)) {
+    if (findPremiumFrame(requestedFrame) || isForgeFrame(requestedFrame) || catalog.some(item => item.id === requestedFrame)) {
       setValuttonOpen(true);
       return;
     }
@@ -453,7 +454,7 @@ export default function TryOnExperience() {
     }, 180);
 
     return () => clearTimeout(t);
-  }, [searchParams, showToast]);
+  }, [searchParams, showToast, catalog]);
 
   const hasAdjustments = manualScale !== 1.0 || manualOffsetX !== 0 || manualOffsetY !== 0 || manualRotation !== 0;
 
@@ -553,7 +554,7 @@ export default function TryOnExperience() {
             ))}
           </div>
         </div>
-        {valuttonOpen ? <ValuttonCollection initialFrameId={requestedFrameParam} /> :
+        {valuttonOpen ? <ValuttonCollection initialFrameId={requestedFrameParam} catalog={catalog} /> :
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
           {/* ── LEFT: CLEAN CAMERA / PHOTO PREVIEW + 3-BUTTON ACTION BAR ─── */}
           <section className="lg:col-span-7 flex flex-col min-w-0">

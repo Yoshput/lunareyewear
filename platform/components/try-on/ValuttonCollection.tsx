@@ -15,16 +15,21 @@ import {
   RotateCw,
   ScanFace,
   ShoppingBag,
+  Upload,
+  Trash2,
+  Glasses,
 } from "lucide-react";
 import { VALUTTON_FRAMES, valuttonPhoto, type ValuttonFrame } from "@/lib/valutton";
 import { PREMIUM_FRAMES, findPremiumFrame, type PremiumFrameMeta } from "@/lib/premiumCollection";
 import ModelView, { type ValuttonViewHandle } from "./ValuttonModelView";
 import FaceTracker, { type FaceTrackerHandle } from "@/components/ar/FaceTracker";
+import type { LibraryFrame } from "@/lib/webArContract";
+import { useLocalFrames } from "./useLocalFrames";
 
 interface CollectionItem {
   id: string;
   kind: "glb" | "valutton";
-  shape: "Aviator" | "Cat-Eye" | "Round" | "Square" | "Rectangle" | "Geometric";
+  shape: "Aviator" | "Cat-Eye" | "Round" | "Square" | "Rectangle" | "Geometric" | "WebAR";
   labelLight: string;
   metaText: string;
   thumbnail: string;
@@ -49,30 +54,34 @@ const META_BY_ID = new Map<string, PremiumFrameMeta>(
   PREMIUM_FRAMES.map((m) => [m.valuttonId, m]),
 );
 
+function forgeFrame(
+  key: string, name: string, shape: CollectionItem["shape"], image: string, fitWidthRatio: number,
+): CollectionItem {
+  const url = `/glasses/webar/${key}-v10.glb`;
+  return {
+    id: "forge-" + key,
+    kind: "glb",
+    shape,
+    labelLight: name + " · Forge3D V10",
+    metaText: name + " · Forge3D V10 · Model 3D",
+    thumbnail: "/glasses/" + image,
+    model3DSrc: url,
+    glbSrc: url,
+    fitWidthRatio,
+  };
+}
+
 const FORGE3D_ITEMS: CollectionItem[] = [
-  {
-    id: "forge-aviator-silver",
-    kind: "glb",
-    shape: "Aviator",
-    labelLight: "Aviator Silver · Forge3D V8",
-    metaText: "Aviator Silver · Forge3D V8 · Model 3D",
-    thumbnail: "/glasses/aviator-silver.webp",
-    model3DSrc: "/glasses/forge3dassets/aviator-silver-v8.glb",
-    glbSrc: "/glasses/forge3dassets/aviator-silver-v8.glb",
-    fitWidthRatio: 1.74,
-  },
-  {
-    id: "forge-cateye-pastel",
-    kind: "glb",
-    shape: "Cat-Eye",
-    labelLight: "Cat-Eye Pastel · Forge3D V7",
-    metaText: "Cat-Eye Pastel · Forge3D V7 · Model 3D",
-    thumbnail: "/glasses/cateye-pastel-v2.webp",
-    model3DSrc: "/glasses/forge3dassets/cateye-pastel-v2.glb",
-    glbSrc: "/glasses/forge3dassets/cateye-pastel-v2.glb",
-    fitWidthRatio: 1.70,
-  },
+  forgeFrame("aviator-silver", "Aviator Silver", "Aviator", "aviator-silver.webp", 1.55),
+  forgeFrame("cateye-pastel", "Cat-Eye Pastel", "Cat-Eye", "cateye-pastel-v2.webp", 1.52),
+  forgeFrame("sunglasses-real", "Lunar Noir Sun", "Square", "sunglasses-real.png", 1.56),
+  forgeFrame("aviator-frame", "Aviator", "Aviator", "aviator-frame.png", 1.53),
+  forgeFrame("sunglasses-square-metal", "Square Sun", "Square", "sunglasses-square-metal.png", 1.55),
 ];
+
+export function isForgeFrame(id?: string | null) {
+  return FORGE3D_ITEMS.some((item) => item.id === id);
+}
 
 const PREMIUM_ITEMS: CollectionItem[] = VALUTTON_FRAMES.map((f) => {
   const meta = META_BY_ID.get(f.id);
@@ -102,16 +111,50 @@ const PREMIUM_ITEMS: CollectionItem[] = VALUTTON_FRAMES.map((f) => {
 
 const ALL_ITEMS: CollectionItem[] = [...FORGE3D_ITEMS, ...PREMIUM_ITEMS];
 
+function libraryItem(entry: LibraryFrame): CollectionItem {
+  const local = entry.id.startsWith("local-");
+  return {
+    id: entry.id, shape: "WebAR", kind: "glb", thumbnail: entry.thumbnail || "",
+    labelLight: entry.name, metaText: entry.name + " · Forge3D V" + entry.version + (local ? " · Lokal" : ""),
+    model3DSrc: entry.url, glbSrc: entry.url, fitWidthRatio: entry.ratio,
+  };
+}
+
+function LiveFitCheck() {
+  const [report, setReport] = useState("");
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("fitDebug") !== "1") return;
+    let last = 0, sum = 0, frames = 0, min = 0, max = 0, center = 0;
+    const sample = (event: Event) => {
+      const {yaw, errorPx} = (event as CustomEvent<{yaw: number; errorPx: number}>).detail;
+      frames++;
+      if (Math.abs(yaw) < 9) center++;
+      sum += errorPx;
+      min = Math.min(min, yaw);
+      max = Math.max(max, yaw);
+      const now = performance.now();
+      if (now - last < 300) return;
+      last = now;
+      const prompt = center < 4 ? "Lihat lurus" : min > -20 || max < 20 ? "Toleh ke kedua sisi" : "Tiga arah terdeteksi";
+      setReport(`${prompt} · ${Math.round(min)}° s.d. ${Math.round(max)}° · ${frames} sampel · Selisih filter ${(sum / frames).toFixed(2)} px`);
+    };
+    window.addEventListener("lunar:fit", sample);
+    return () => window.removeEventListener("lunar:fit", sample);
+  }, []);
+  return report ? <p className="border-t border-[#dce4ee] px-4 py-2 text-xs text-[#314b72] tabular-nums">Uji AR V11 · {report}</p> : null;
+}
+
 function ProductPhoto({ item }: { item: CollectionItem }) {
   return (
     <div className="relative h-full w-full overflow-hidden bg-white p-1.5">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {item.thumbnail ? (
+      // eslint-disable-next-line @next/next/no-img-element
       <img
         src={item.thumbnail}
         alt={`${item.shape} - ${item.labelLight}`}
         loading="lazy"
         className="h-full w-full object-contain object-center"
-      />
+      />) : <Glasses className="mx-auto h-full w-1/2 text-[#6982aa]" strokeWidth={1} />}
       {item.kind === "glb" && (
         <span className="absolute left-1.5 top-1.5 rounded bg-[#1769ff] px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-white">
           3D GLB
@@ -123,17 +166,19 @@ function ProductPhoto({ item }: { item: CollectionItem }) {
 
 export default function ValuttonCollection({
   initialFrameId,
+  catalog,
 }: {
   initialFrameId?: string | null;
+  catalog: LibraryFrame[];
 }) {
+  const local = useLocalFrames();
+  const picker = useRef<HTMLInputElement>(null);
+  const published = useMemo(() => [...ALL_ITEMS, ...catalog.map(libraryItem)], [catalog]);
+  const all = useMemo(() => [...local.items.map(libraryItem), ...published], [local.items, published]);
   const resolvedInitial = useMemo(() => {
-    const matched = findPremiumFrame(initialFrameId);
-    if (matched) {
-      const f = ALL_ITEMS.find((item) => item.id === matched.valuttonId);
-      if (f) return f;
-    }
-    return ALL_ITEMS[0];
-  }, [initialFrameId]);
+    const id = findPremiumFrame(initialFrameId)?.valuttonId ?? initialFrameId;
+    return published.find((item) => item.id === id) ?? published[0];
+  }, [initialFrameId, published]);
 
   const [selected, setSelected] = useState<CollectionItem>(resolvedInitial);
   const [selectedShape, setSelectedShape] =
@@ -150,20 +195,14 @@ export default function ValuttonCollection({
   const tracker = useRef<FaceTrackerHandle>(null);
 
   useEffect(() => {
-    const matched = findPremiumFrame(initialFrameId);
-    if (!matched) return;
-    const f = ALL_ITEMS.find((item) => item.id === matched.valuttonId);
-    if (f && f.id !== selected.id) {
-      setModelStatus("loading");
-      setSelected(f);
-      setSelectedShape("Semua");
-    }
-  }, [initialFrameId, selected.id]);
+    setSelected(resolvedInitial);
+    setSelectedShape("Semua");
+  }, [resolvedInitial]);
 
   const filteredItems = useMemo(() => {
-    if (selectedShape === "Semua") return ALL_ITEMS;
-    return ALL_ITEMS.filter((item) => item.shape === selectedShape);
-  }, [selectedShape]);
+    if (selectedShape === "Semua") return all;
+    return all.filter((item) => item.shape === selectedShape);
+  }, [all, selectedShape]);
 
   const reset = () => {
     setScale(1);
@@ -175,6 +214,8 @@ export default function ValuttonCollection({
     setModelStatus("loading");
     setSelected(item);
     setNotice("");
+    setScale(1);
+    setOffset(0);
   };
   const capture = () => {
     const image = tracker.current?.captureFrame();
@@ -312,12 +353,19 @@ export default function ValuttonCollection({
                 </span>
               )}
             </div>
-            <p className="mt-0.5 text-xs font-light text-[#505e70] tabular-nums">
+            <p className="mt-0.5 break-words text-xs font-light text-[#505e70] tabular-nums">
               {selected.metaText}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {selected.id.startsWith("local-") && (
+              <button type="button" disabled={local.busy} aria-label="Hapus salinan lokal"
+                onClick={async () => { if (await local.remove(selected.id)) choose(published[0]); }}
+                className="cursor-pointer rounded-xl bg-[#edf3ff] p-2.5 text-[#53675c] hover:text-red-600">
+                <Trash2 size={16} />
+              </button>
+            )}
             {selected.slug && (
               <Link
                 href={`/marketplace/product/${selected.slug}`}
@@ -397,6 +445,7 @@ export default function ValuttonCollection({
             </button>
           </div>
         )}
+        {live && <LiveFitCheck key={selected.id} />}
         {notice && (
           <p role="status" className="px-4 pb-3 text-xs text-[#0b1b35]">
             {notice}
@@ -412,10 +461,31 @@ export default function ValuttonCollection({
               Forge3D · EBC Flexi · Memory Steel · Happy Heart · Vallotton
             </p>
           </div>
-          <span className="text-xs font-semibold text-[#4f5d6e] tabular-nums">
-            {filteredItems.length} model
-          </span>
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            {local.enabled && <>
+              <input ref={picker} type="file" accept=".glb" hidden aria-label="Berkas GLB WebAR"
+                onChange={async event => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (!file) return;
+                  const item = await local.add(file);
+                  if (item) {
+                    setSelectedShape("Semua");
+                    choose(libraryItem(item));
+                  }
+                }} />
+              <button type="button" disabled={local.busy} onClick={() => picker.current?.click()}
+                title="Pilih GLB WebAR dari Forge3D. Hanya tersimpan di browser ini."
+                className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#edf3ff] px-2.5 py-2 text-xs font-semibold text-[#1769ff] hover:bg-blue-100">
+                <Upload size={14} />{local.busy ? "Memeriksa…" : "Impor GLB"}
+              </button>
+            </>}
+            <span className="text-xs font-semibold text-[#4f5d6e] tabular-nums">
+              {filteredItems.length} model
+            </span>
+          </div>
         </div>
+        {local.note && <p role="status" className="mb-3 rounded-lg bg-[#edf3ff] p-2 text-xs text-[#314b72]">{local.note}</p>}
 
         {/* Shape Series Filter Chips */}
         <div className="mb-3 flex flex-wrap gap-1.5">

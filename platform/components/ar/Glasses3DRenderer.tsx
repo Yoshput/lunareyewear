@@ -1,21 +1,6 @@
 "use client";
 
-/**
- * components/ar/Glasses3DRenderer.tsx -- v3 (stable)
- *
- * Camera  : OrthographicCamera -- 1 unit = 1 CSS pixel, pixel-perfect anchor/scale.
- * Rotation: Euler from landmark Z-depth -> Quaternion -> SLERP smoothing.
- *           No gimbal lock, no jitter on fast head turns.
- * Anchor  : 50% eye-midY + 50% nose-bridge Y, then + ipdNorm*Y_OFFSET_FACTOR(0.22)
- *           -> glasses sit at pupil / nose-pad level exactly.
- * Scale   : ipdNorm = Math.abs(rightEye.x - leftEye.x) -- horizontal only, no hypot.
- * Temple  : Per-material clipping planes clip outer 35% of temple arms.
- *
- * DO NOT change rotation logic (computePoseEuler / slerpEMA / quaternion apply).
- * DO NOT change anchor/scale logic (blendedAnchorY / Y_OFFSET_FACTOR / ipdNorm).
- * Tune per-model appearance via manifest.json fields only.
- */
-
+/** Orthographic camera overlay. One scene unit equals one CSS pixel. */
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -23,20 +8,13 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { FaceLandmarkerResult } from "@mediapipe/tasks-vision";
 import type { GlassesRendererHandle } from "./GlassesRenderer";
-import {
-  applyEMA,
-  emaAlpha,
-  clampScale,
-  Y_OFFSET_FACTOR,
-  type EMAState,
-} from "@/lib/landmarks";
+import { emaAlpha } from "@/lib/landmarks";
 import { computeCoverTransform, videoPxToContainerPx } from "@/lib/videoCover";
-import { valuttonPose } from "@/lib/valuttonPose";
+import { mountFrame, tryOnFacePose } from "@/lib/tryOnPose";
+import { prepareTryOnModel } from "@/lib/tryOnMaterials";
+import { bindTemples } from "@/lib/tryOnTemples";
 import { VALUTTON_FRAMES } from "@/lib/valutton";
 import { createValuttonModel, disposeValuttonModel } from "@/lib/valuttonGeometry";
-
-const TAU_MS = 60;
-const SCALE_DEBUG = false;
 
 interface Props {
   width: number;
@@ -65,86 +43,15 @@ interface Props {
   onModelStatus?: (status: "loading" | "ready" | "error") => void;
 }
 
-interface Face3DEMASlot {
-  x: EMAState;
-  y: EMAState;
-  scale: EMAState;
-  qw: EMAState;
-  qx: EMAState;
-  qy: EMAState;
-  qz: EMAState;
-}
-
-function make3DSlot(): Face3DEMASlot {
-  return {
-    x:     { value: 0, initialized: false },
-    y:     { value: 0, initialized: false },
-    scale: { value: 0, initialized: false },
-    qw:    { value: 1, initialized: false },
-    qx:    { value: 0, initialized: false },
-    qy:    { value: 0, initialized: false },
-    qz:    { value: 0, initialized: false },
-  };
-}
-
-function computePoseEuler(
-  lm: Array<{ x: number; y: number; z?: number }>,
-  videoW: number,
-  videoH: number
-): { pitch: number; yaw: number; roll: number } {
-  const leftEye    = lm[33];
-  const rightEye   = lm[263];
-  const leftCheek  = lm[234];
-  const rightCheek = lm[454];
-  const forehead   = lm[10];
-  const chin       = lm[152];
-
-  const roll = Math.atan2(
-    (rightEye.y - leftEye.y) * videoH,
-    (rightEye.x - leftEye.x) * videoW
-  );
-  const yaw = (leftCheek && rightCheek)
-    ? ((rightCheek.z ?? 0) - (leftCheek.z ?? 0)) * 1.8
-    : 0;
-  const pitch = (forehead && chin)
-    ? -((chin.z ?? 0) - (forehead.z ?? 0)) * 1.8
-    : 0;
-
-  return { pitch, yaw, roll };
-}
-
-function slerpEMA(
-  slot: Pick<Face3DEMASlot, "qw" | "qx" | "qy" | "qz">,
-  q: THREE.Quaternion,
-  alpha: number
-): THREE.Quaternion {
-  if (!slot.qw.initialized) {
-    slot.qw.value = q.w; slot.qw.initialized = true;
-    slot.qx.value = q.x; slot.qx.initialized = true;
-    slot.qy.value = q.y; slot.qy.initialized = true;
-    slot.qz.value = q.z; slot.qz.initialized = true;
-    return q.clone();
-  }
-  const prev = new THREE.Quaternion(slot.qx.value, slot.qy.value, slot.qz.value, slot.qw.value);
-  prev.slerp(q, alpha);
-  slot.qw.value = prev.w;
-  slot.qx.value = prev.x;
-  slot.qy.value = prev.y;
-  slot.qz.value = prev.z;
-  return prev;
-}
-
 const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
   function Glasses3DRenderer(
     {
       width, height, videoWidth, videoHeight,
       model3DSrc,
-      frameWidthMm = 138, bridgeMm = 18, templeMm = 140,
-      frameColor = "#1a1a1a", metalColor = "#d4af37",
-      isTinted = false, style = "Square",
+      isTinted = false,
       fitWidthRatio = 1.45, ipdScaleRef = 1.0, yOffsetRatio = 0,
       maxFaces = 4,
-      pivotOffset, rotationOffsetDeg, templeFadeStart = 0.65,
+      pivotOffset, rotationOffsetDeg,
       manualOffsetX = 0, manualOffsetY = 0, manualScale = 1.0, manualRotation = 0,
       onModelStatus,
     },
@@ -155,13 +62,16 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
     const cameraRef   = useRef<THREE.OrthographicCamera | null>(null);
     const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
     const modelsRef   = useRef<THREE.Group[]>([]);
-    const originalModelsRef = useRef<THREE.Group[]>([]);
-    const emaSlots    = useRef<Face3DEMASlot[]>([]);
-    const ewaWarmupRef = useRef<number[]>([]);
+    const temples = useRef<ReturnType<typeof bindTemples>[]>([]);
+    const diagnostics = useRef(false);
+    const pivotX = pivotOffset?.x ?? 0, pivotY = pivotOffset?.y ?? 0, pivotZ = pivotOffset?.z ?? 0;
+    const rotX = rotationOffsetDeg?.x ?? 0, rotY = rotationOffsetDeg?.y ?? 0, rotZ = rotationOffsetDeg?.z ?? 0;
 
     useEffect(() => {
       if (!canvasRef.current || width === 0 || height === 0) return;
       const canvas = canvasRef.current;
+      diagnostics.current = ["localhost", "127.0.0.1"].includes(location.hostname) &&
+        new URLSearchParams(location.search).get("fitDebug") === "1";
       const scene  = new THREE.Scene();
       sceneRef.current = scene;
 
@@ -195,7 +105,7 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
       renderer.setPixelRatio(dpr);
       renderer.setClearColor(0x000000, 0);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.25;
+      renderer.toneMappingExposure = 1.02;
       renderer.localClippingEnabled = false;
       rendererRef.current = renderer;
 
@@ -203,215 +113,75 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
       const pmremGenerator = isValutton ? null : new THREE.PMREMGenerator(renderer);
       pmremGenerator?.compileEquirectangularShader();
       const roomEnv = new RoomEnvironment();
-      const envTexture = pmremGenerator?.fromScene(roomEnv, 0.04).texture;
-      scene.environment = envTexture ?? null;
+      const environment = pmremGenerator?.fromScene(roomEnv, 0.04);
+      scene.environment = environment?.texture ?? null;
 
-      scene.add(new THREE.AmbientLight(0xffffff, 1.4));
-      const kl = new THREE.DirectionalLight(0xffffff, 2.4); kl.position.set(200, 300, 400); scene.add(kl);
-      const fl = new THREE.DirectionalLight(0xf0fdf4, 1.2); fl.position.set(-250, -50, 300); scene.add(fl);
-      const rl = new THREE.DirectionalLight(0xffffff, 1.5); rl.position.set(0, 400, -300); scene.add(rl);
-
-      const models: THREE.Group[] = [];
-      const slots:  Face3DEMASlot[] = [];
-      ewaWarmupRef.current = [];
-      for (let i = 0; i < maxFaces; i++) {
-        slots.push(make3DSlot());
-        ewaWarmupRef.current.push(0);
-        const g = new THREE.Group(); g.visible = false; scene.add(g); models.push(g);
-      }
-      modelsRef.current = models;
-      emaSlots.current  = slots;
+      scene.add(new THREE.AmbientLight(0xffffff, 0.82));
+      const kl = new THREE.DirectionalLight(0xffffff, 1.65); kl.position.set(200, 300, 400); scene.add(kl);
+      const fl = new THREE.DirectionalLight(0xf0fdf4, 0.74); fl.position.set(-250, -50, 300); scene.add(fl);
+      const rl = new THREE.DirectionalLight(0xffffff, 0.85); rl.position.set(0, 400, -300); scene.add(rl);
 
       let disposed = false;
-      let valuttonModel: THREE.Group | undefined;
-      if (model3DSrc?.startsWith("valutton:")) {
-        onModelStatus?.("loading");
+      let source: THREE.Group | undefined;
+      modelsRef.current = [];
+      const install = (model: THREE.Group) => {
+        if (disposed) {
+          disposeValuttonModel(model);
+          return;
+        }
+        source = model;
+        modelsRef.current = Array.from({ length: maxFaces }, () => {
+          const clone = model.clone(true);
+          temples.current.push(bindTemples(clone));
+          clone.visible = false;
+          scene.add(clone);
+          return clone;
+        });
+        onModelStatus?.("ready");
+      };
+      const failed = (error: unknown) => {
+        if (disposed) return;
+        console.warn("Frame 3D gagal dimuat", error);
+        onModelStatus?.("error");
+      };
+
+      onModelStatus?.("loading");
+      if (isValutton) {
         const frame = VALUTTON_FRAMES.find(item => model3DSrc === `valutton:${item.id}`);
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.toneMapping = THREE.NoToneMapping;
-        if (frame) createValuttonModel(frame, true).then(model => {
-          if (disposed) { disposeValuttonModel(model); return; }
-          valuttonModel = model;
-          modelsRef.current.forEach((placeholder, index) => {
-            scene.remove(placeholder);
-            const clone = model.clone(true);
-            clone.visible = false;
-            scene.add(clone);
-            modelsRef.current[index] = clone;
-          });
-          onModelStatus?.("ready");
-        }).catch(error => {
-          if (!disposed) onModelStatus?.("error");
-          console.warn("Valutton model could not be loaded", error);
-        });
+        if (frame) createValuttonModel(frame, true).then(install).catch(failed);
         else onModelStatus?.("error");
-      }
-
-      if (model3DSrc && (model3DSrc.endsWith(".glb") || model3DSrc.endsWith(".gltf"))) {
-        onModelStatus?.("loading");
+      } else if (model3DSrc) {
         const loader = new GLTFLoader();
         loader.setMeshoptDecoder(MeshoptDecoder);
-        const isForgeCatEye = model3DSrc.includes("cateye-pastel-v2");
-        const isForgeAviator = model3DSrc.includes("aviator-silver-v8");
-        loader.load(model3DSrc, (gltf) => {
-          if (disposed) return;
-          const rawModel = gltf.scene;
-          const box1 = new THREE.Box3().setFromObject(rawModel);
-          const cen1 = new THREE.Vector3(); box1.getCenter(cen1);
-          if ((box1.max.z - cen1.z) > (cen1.z - box1.min.z) * 1.5) rawModel.rotation.y = Math.PI;
-
-          const box2 = new THREE.Box3().setFromObject(rawModel);
-          const size2 = new THREE.Vector3(); const cen2 = new THREE.Vector3();
-          box2.getSize(size2); box2.getCenter(cen2);
-
-          const po = pivotOffset ?? { x: 0, y: 0, z: 0 };
-          const pivot = new THREE.Group();
-          rawModel.position.set(-cen2.x + po.x, -cen2.y + po.y, -box2.max.z + po.z);
-          pivot.add(rawModel);
-
-          const normScale = 1.0 / Math.max(size2.x, 0.001);
-          pivot.scale.set(normScale, normScale, normScale);
-
-          // NOTE: Never apply static world-space clippingPlanes at ±0.325 here.
-          // Three.js evaluates material.clippingPlanes in WORLD space AFTER model.scale
-          // (~250-400px) and translation, which clips 99.8%-100% of the glasses invisible.
-          const wrapper = new THREE.Group();
-          wrapper.add(pivot);
-          const isTransparent = (model3DSrc ?? "").includes("transparan");
-
-          wrapper.traverse((child) => {
-            if (!(child as THREE.Mesh).isMesh) return;
-            const mesh = child as THREE.Mesh;
-            const meshName = (mesh.name ?? "").toLowerCase();
-            const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-            mats.forEach((mat: THREE.Material) => {
-              const std = mat as THREE.MeshStandardMaterial;
-              const matName = (std.name ?? "").toLowerCase();
-              const isLens = matName.includes("lens") || matName.includes("glass_52") ||
-                matName.includes("glass_glass") || matName.includes("cam") ||
-                matName.includes("fingerprint") || matName.includes("material.004") ||
-                meshName === "object_41" || meshName === "object_45" ||
-                meshName === "object_8" || meshName === "johnny_glasses_cam_0";
-              const isNosePad = matName.includes("material_0") ||
-                meshName === "object_21" || matName.includes("pad");
-
-              if (isForgeCatEye || isForgeAviator) {
-                const phys = mat as THREE.MeshPhysicalMaterial;
-                if ("transmission" in phys) phys.transmission = 0;
-                phys.clippingPlanes = [];
-                if (isLens) {
-                  phys.transparent = true;
-                  phys.opacity = isForgeAviator ? 0.36 : 0.16;
-                  if (isForgeCatEye) phys.color.set("#e6f0ff");
-                  phys.roughness = 0.03;
-                  phys.metalness = isForgeAviator ? 0.18 : 0.12;
-                  phys.clearcoat = 1.0;
-                  phys.clearcoatRoughness = 0.02;
-                  phys.envMapIntensity = 1.8;
-                  phys.depthWrite = false;
-                } else if (isNosePad || matName.includes("ear sleeve")) {
-                  phys.transparent = true;
-                  phys.opacity = isNosePad ? 0.56 : 0.68;
-                  phys.roughness = 0.16;
-                  phys.clearcoat = 0.75;
-                  phys.envMapIntensity = 1.25;
-                } else if (isForgeAviator) {
-                  phys.metalness = 0.92;
-                  phys.roughness = 0.15;
-                  phys.clearcoat = 0.6;
-                  phys.envMapIntensity = 1.65;
-                } else {
-                  phys.transparent = true;
-                  phys.opacity = 0.9;
-                  phys.roughness = 0.08;
-                  phys.clearcoat = 1.0;
-                  phys.clearcoatRoughness = 0.05;
-                  phys.envMapIntensity = 1.5;
-                }
-                phys.needsUpdate = true;
-                return;
-              }
-
-              std.clippingPlanes = [];
-              if (isLens) {
-                std.transparent = true; std.opacity = isTinted ? 0.70 : 0.12;
-                std.roughness = 0.05; std.metalness = 0.05; std.depthWrite = false;
-                std.color = new THREE.Color(isTinted ? 0x1a1a1a : 0xffffff);
-              } else if (isNosePad) {
-                std.transparent = true; std.opacity = 0.70; std.roughness = 0.25;
-                std.color = new THREE.Color(0xf1f5f9); std.depthWrite = true;
-              } else if (isTransparent && (matName.includes("glasses") || meshName.includes("defaultmaterial"))) {
-                std.transparent = true; std.opacity = 0.88;
-                std.roughness = 0.10; std.metalness = 0.10; std.depthWrite = true;
-              } else if (matName.includes("gold") || matName.includes("metal") ||
-                         matName.includes("silver") || meshName.includes("metal")) {
-                std.metalness = 0.90; std.roughness = 0.18;
-              } else {
-                std.roughness = 0.18; std.metalness = 0.20;
-              }
-              std.needsUpdate = true;
-            });
-          });
-
-          if (rotationOffsetDeg) {
-            wrapper.rotation.x += THREE.MathUtils.degToRad(rotationOffsetDeg.x ?? 0);
-            wrapper.rotation.y += THREE.MathUtils.degToRad(rotationOffsetDeg.y ?? 0);
-            wrapper.rotation.z += THREE.MathUtils.degToRad(rotationOffsetDeg.z ?? 0);
-          }
-
-          originalModelsRef.current.push(wrapper);
-          modelsRef.current.forEach((m, idx) => {
-            scene.remove(m);
-            const clone = wrapper.clone(true);
-            clone.visible = false;
-            scene.add(clone);
-            modelsRef.current[idx] = clone;
-          });
-          onModelStatus?.("ready");
-        }, undefined, (err: unknown) => {
-          console.info("GLB load failed:", (err as any)?.message ?? err);
-          if (!disposed) onModelStatus?.("error");
-        });
+        loader.loadAsync(model3DSrc).then(({ scene: raw }) => {
+          prepareTryOnModel(raw, isTinted);
+          install(mountFrame(raw,
+            { x: pivotX, y: pivotY, z: pivotZ },
+            { x: rotX, y: rotY, z: rotZ },
+          ));
+        }).catch(failed);
       }
 
       renderer.render(scene, camera);
 
       return () => {
         disposed = true;
-        if (valuttonModel) disposeValuttonModel(valuttonModel);
-        originalModelsRef.current.forEach(wrapper => {
-          wrapper.traverse((obj) => {
-            if ((obj as THREE.Mesh).isMesh) {
-              const mesh = obj as THREE.Mesh;
-              mesh.geometry?.dispose();
-              if (Array.isArray(mesh.material)) {
-                mesh.material.forEach(m => m.dispose());
-              } else {
-                mesh.material?.dispose();
-              }
-            }
-          });
-        });
-        originalModelsRef.current = [];
-
-        modelsRef.current.forEach((m) => {
-          scene.remove(m);
-          if (valuttonModel) return;
-          m.traverse((obj) => {
-            if ((obj as THREE.Mesh).geometry) (obj as THREE.Mesh).geometry.dispose();
-            const mat = (obj as THREE.Mesh).material;
-            if (Array.isArray(mat)) mat.forEach((mm) => mm.dispose());
-            else if (mat) (mat as THREE.Material).dispose();
-          });
-        });
+        temples.current.forEach(fit => fit.dispose());
+        temples.current = [];
+        if (source) disposeValuttonModel(source);
+        modelsRef.current = [];
+        rendererRef.current = null;
+        sceneRef.current = null;
+        cameraRef.current = null;
         roomEnv.dispose();
+        environment?.dispose();
         pmremGenerator?.dispose();
-        envTexture?.dispose();
         renderer.dispose();
       };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [width, height, maxFaces, model3DSrc, frameWidthMm, bridgeMm, templeMm,
-        frameColor, metalColor, isTinted, style, templeFadeStart, onModelStatus]);
+    }, [width, height, maxFaces, model3DSrc, isTinted, onModelStatus,
+        pivotX, pivotY, pivotZ, rotX, rotY, rotZ]);
 
     useImperativeHandle(ref, () => ({
       get canvas() { return canvasRef.current; },
@@ -425,86 +195,56 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
 
         const transform = computeCoverTransform(videoWidth, videoHeight, width, height);
         const faces     = result.faceLandmarks ?? [];
-        const alpha     = emaAlpha(deltaTime, TAU_MS);
 
         models.forEach((model, i) => {
-          const landmarks = faces[i];
-          if (!landmarks) {
-            if (model) model.visible = false;
-            if (emaSlots.current[i]) emaSlots.current[i] = make3DSlot();
-            if (ewaWarmupRef.current[i] !== undefined) ewaWarmupRef.current[i] = 0;
+          const face = faces[i];
+          const pose = face && tryOnFacePose(face, videoWidth, videoHeight, fitWidthRatio);
+          if (!pose) {
+            model.visible = false;
             return;
           }
-          if (!emaSlots.current[i]) emaSlots.current[i] = make3DSlot();
-          const slot = emaSlots.current[i];
-
-          if (model3DSrc?.startsWith("valutton:")) {
-            const pose = valuttonPose(landmarks, videoWidth, videoHeight);
-            if (!pose) { model.visible = false; return; }
-            const center = videoPxToContainerPx(pose, transform);
-            const size = pose.width * transform.scale;
-            const target = new THREE.Vector3(center.x-width/2 + manualOffsetX, height/2-center.y + manualOffsetY, 0);
-            const moving = model.position.distanceTo(target) > size * .025;
-            const blend = model.visible ? emaAlpha(deltaTime, moving ? 13 : 35) : 1;
-            model.position.lerp(target, blend);
-            model.quaternion.slerp(pose.rotation, blend);
-            model.scale.setScalar(THREE.MathUtils.lerp(model.scale.x, size*manualScale, blend));
-            model.visible = true;
-            return;
+          const center = videoPxToContainerPx(pose, transform);
+          // The frame ratio is already in pose.width. The separate IPD
+          // multiplier is only used by the older photobooth calibration.
+          const size = pose.width * transform.scale * (ipdScaleRef || 1);
+          const target = new THREE.Vector3(center.x - width / 2, height / 2 - center.y, pose.z * transform.scale);
+          if (manualRotation) {
+            pose.rotation.multiply(new THREE.Quaternion().setFromAxisAngle(
+              new THREE.Vector3(0, 0, 1), THREE.MathUtils.degToRad(manualRotation),
+            ));
           }
-
-          // A. Anchor -- pupil level (same logic as 2D GlassesRenderer)
-          const leftEye    = landmarks[33]  || landmarks[133];
-          const rightEye   = landmarks[263] || landmarks[362];
-          const noseBridge = landmarks[168] || landmarks[6];
-          const eyeMidY    = (leftEye.y + rightEye.y) / 2;
-
-          const anchorX    = noseBridge ? noseBridge.x : (leftEye.x + rightEye.x) / 2;
-          // ipdNorm: horizontal only, NO diagonal hypot
-          const ipdNorm    = Math.abs(rightEye.x - leftEye.x);
-          // 50% eye-mid + 50% nose-bridge, then nudge down by Y_OFFSET_FACTOR=0.22
-          const blendedY   = noseBridge ? eyeMidY * 0.5 + noseBridge.y * 0.5 : eyeMidY;
-          const anchorY    = blendedY + ipdNorm * Y_OFFSET_FACTOR;
-
-          const centerVideoPx = { x: anchorX * videoWidth, y: anchorY * videoHeight };
-
-          // B. Scale: IPD pixels x fitWidthRatio
-          const ipdPx    = ipdNorm * videoWidth * transform.scale;
-          const rawScale = clampScale(ipdPx * (ipdScaleRef || 1.0) * fitWidthRatio);
-
-          const ccp       = videoPxToContainerPx(centerVideoPx, transform);
-          const rawSceneX = ccp.x - width / 2;
-          const rawSceneY = -(ccp.y - height / 2) + (yOffsetRatio || 0) * rawScale;
-
-          // C. EMA position & scale
-          const smoothX     = applyEMA(slot.x,     rawSceneX, alpha) + manualOffsetX;
-          const smoothY     = applyEMA(slot.y,     rawSceneY, alpha) + manualOffsetY;
-          const smoothScale = applyEMA(slot.scale, rawScale,  alpha) * manualScale;
-
-          // D. Rotation: Euler Z-depth -> Quaternion -> SLERP
-          const { pitch: rp, yaw: ry, roll: rr } = computePoseEuler(landmarks, videoWidth, videoHeight);
-          const rawQuat  = new THREE.Quaternion().setFromEuler(new THREE.Euler(rp, ry, -rr, "YXZ"));
-          const smoothQ  = slerpEMA(slot, rawQuat, alpha);
-
-          if (SCALE_DEBUG && i === 0) {
-            const eu = new THREE.Euler().setFromQuaternion(smoothQ, "YXZ");
-            const d = ((slot as any).__d = ((slot as any).__d || 0) + 1);
-            if (d % 60 === 0) console.log(`[G3D] scale:${smoothScale.toFixed(0)} yaw:${(eu.y*57.3).toFixed(1)} pitch:${(eu.x*57.3).toFixed(1)}`);
+          // The user adjustment belongs to the head, not to the screen.
+          target.add(new THREE.Vector3(manualOffsetX, yOffsetRatio * size + manualOffsetY, 0)
+            .applyQuaternion(pose.rotation));
+          const travel = Math.hypot(model.position.x - target.x, model.position.y - target.y) / size;
+          const angle = model.quaternion.angleTo(pose.rotation);
+          const fresh = !model.visible || travel > 0.38 || angle > 0.7 || deltaTime > 160;
+          const {smoothstep, lerp} = THREE.MathUtils;
+          const movement = smoothstep(travel, .003, .033);
+          const turn = smoothstep(angle, .008, .08);
+          const resizing = smoothstep(Math.abs(model.scale.x / (size * manualScale) - 1), .018, .10);
+          // Dampen subpixel jitter, but bound lag to 0.45% of the rim width
+          // when moving. Rotation and size must not drag the nose anchor.
+          const follow = Math.max(emaAlpha(deltaTime, lerp(52, 7, movement)), 1 - .0045 / Math.max(travel, 1e-6));
+          const scaleBlend = fresh ? 1 : emaAlpha(deltaTime, lerp(100, 18, resizing));
+          model.position.lerp(target, fresh ? 1 : follow);
+          model.quaternion.slerp(pose.rotation, fresh ? 1 : emaAlpha(deltaTime, lerp(60, 9, turn)));
+          model.scale.setScalar(THREE.MathUtils.lerp(model.scale.x, size * manualScale, scaleBlend));
+          temples.current[i]?.update(pose.supports, fresh ? 1 : emaAlpha(deltaTime, 96), manualScale);
+          model.visible = true;
+          if (diagnostics.current && !i) {
+            const front = new THREE.Vector3(0, 0, 1).applyQuaternion(model.quaternion);
+            window.dispatchEvent(new CustomEvent("lunar:fit", { detail: {
+              yaw: Math.atan2(front.x, front.z) * 180 / Math.PI,
+              errorPx: Math.hypot(model.position.x - target.x, model.position.y - target.y),
+              dt: deltaTime,
+            }}));
           }
-
-          // E. Apply
-          model.position.set(smoothX, smoothY, 0);
-          model.quaternion.copy(smoothQ);
-          if (manualRotation) model.rotateZ(THREE.MathUtils.degToRad(manualRotation));
-          model.scale.set(smoothScale, smoothScale, smoothScale);
-          
-          ewaWarmupRef.current[i] = (ewaWarmupRef.current[i] || 0) + 1;
-          model.visible = ewaWarmupRef.current[i] >= 2;
         });
 
         renderer.render(scene, camera);
       },
-    }), [fitWidthRatio, height, ipdScaleRef, videoHeight, videoWidth, width, yOffsetRatio, model3DSrc, manualScale, manualOffsetX, manualOffsetY, manualRotation]);
+    }), [fitWidthRatio, height, ipdScaleRef, videoHeight, videoWidth, width, yOffsetRatio, manualScale, manualOffsetX, manualOffsetY, manualRotation]);
 
     return (
       <canvas ref={canvasRef} width={width} height={height}
