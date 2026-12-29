@@ -1,0 +1,409 @@
+[
+  {
+    "id": "none",
+    "name": "Tanpa Kacamata",
+    "file": "",
+    "fitWidthRatio": 0,
+    "ipdScaleRef": 1,
+    "style": "Normal",
+    "recommendedFor": [],
+    "color": "#94a3b8",
+    "lensType": "open"
+  },
+  {
+    "id": "oval-pastel",
+    "name": "Hexagonal Plastik Pastel",
+    "file": "oval-pastel.png",
+    "fitWidthRatio": 1.48,
+    "ipdScaleRef": 1.03,
+    "style": "Hexagonal",
+    "recommendedFor": [
+      "Square",
+      "Oblong",
+      "Heart",
+      "Diamond"
+    ],
+    "color": "#E8C5C8",
+    "lensType": "open",
+    "model3D": {
+      "name": "Hexagonal Crystal Transparan",
+      "glbFile": "https://pub-07b182ccb29d4da0be42051ce2b54afa.r2.dev/static/models3D/glasses_transparan.glb",
+      "fitWidthRatio": 2.8,
+      "ipdScaleRef": 1,
+      "yOffsetRatio": 0,
+      "frameColor": "#E8C5C8",
+      "metalColor": "#d4af37",
+      "style": "Hexagonal",
+      "pivotOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotationOffsetDeg": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "templeFadeStart": 0.65
+    }
+  },
+  {
+    "id": "round-frame",
+    "name": "Oval Kecil",
+    "file": "oval-frame.png",
+    "fitWidthRatio": 1.46,
+    "ipdScaleRef": 1.02,
+    "style": "Oval",
+    "recommendedFor": [
+      "Square",
+      "Oblong",
+      "Diamond"
+    ],
+    "color": "#334155",
+    "lensType": "open",
+    "model3D": {
+      "name": "Oval Bulat Metal Gold",
+      "glbFile": "https://pub-07b182ccb29d4da0be42051ce2b54afa.r2.dev/static/models3D/metal_round_glasses.glb",
+      "fitWidthRatio": 2.8,
+      "ipdScaleRef": 1,
+      "yOffsetRatio": 0,
+      "frameColor": "#334155",
+      "metalColor": "#c0a050",
+      "style": "Oval",
+      "pivotOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotationOffsetDeg": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "templeFadeStart": 0.65
+    }
+  },
+  {
+    "id": "cateye-pastel",
+    "name": "Cateye Pastel",
+    "file": "cateye-pastel.webp",
+    "fitWidthRatio": 1.50,
+    "ipdScaleRef": 1.02,
+    "style": "Soft cat-eye",
+    "material": "Translucent acetate",
+    "recommendedFor": [
+      "Heart",
+      "Oval",
+      "Round",
+      "Diamond"
+    ],
+    "color": "#C8B8A2",
+    "lensType": "open",
+    "isRealPhoto": true
+  },
+  {
+    "id": "cateye-frame",
+    "name": "Cat-Eye Lebar",
+    "file": "cateye-frame.png",
+    "fitWidthRatio": 1.44,
+    "ipdScaleRef": 1.02,
+    "style": "Cat-Eye",
+    "recommendedFor": [
+      "Heart",
+      "Oval",
+      "Round",
+      "Diamond",
+      "Square"
+    ],
+    "color": "#8B4513",
+    "lensType": "open",
+    "model3D": {
+      "name": "Sunglasses Bellagio Havana",
+      "glbFile": "https://pub-07b182ccb29d4da0be42051ce2b54afa.r2.dev/static/models3D/sunglasses_v2.glb",
+      "fitWidthRatio": 2.8,
+      "ipdScaleRef": 1,
+      "yOffsetRatio": 0,
+      "frameColor": "#8B4513",
+      "metalColor": "#d4af37",
+      "style": "Cat-Eye",
+      "pivotOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotationOffsetDeg": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "templeFadeStart": 0.6
+    }
+  },
+  {
+    "id": "cateye-pastel-v2",
+    "name": "Cat-Eye Pastel",
+    "file": "cateye-pastel-v2.webp",
+    "fitWidthRatio": 1.44,
+    "ipdScaleRef": 1,
+    "style": "Cat-Eye",
+    "recommendedFor": [
+      "Heart",
+      "Oval",
+      "Round",
+      "Diamond"
+    ],
+    "color": "#C8B8A2",
+    "lensType": "open"
+  },
+  {
+    "id": "square-frame",
+    "name": "Kotak Plastik Hitam",
+    "file": "square-frame.png",
+    "fitWidthRatio": 1.44,
+    "ipdScaleRef": 1.02,
+    "style": "Square",
+    "recommendedFor": [
+      "Round",
+      "Oval",
+      "Oblong"
+    ],
+    "color": "#1a1a1a",
+    "lensType": "open",
+    "model3D": {
+      "name": "Kotak Plastik Hitam",
+      "glbFile": "https://pub-07b182ccb29d4da0be42051ce2b54afa.r2.dev/static/models3D/glasses_kotak_frame_coklat.glb",
+      "fitWidthRatio": 2.8,
+      "ipdScaleRef": 1,
+      "yOffsetRatio": 0,
+      "frameColor": "#1a1a1a",
+      "metalColor": "#d4af37",
+      "style": "Square",
+      "pivotOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotationOffsetDeg": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "templeFadeStart": 0.65
+    }
+  },
+  {
+    "id": "clubmaster-frame",
+    "name": "Kotak Clubmaster",
+    "file": "clubmaster-frame.png",
+    "fitWidthRatio": 1.74,
+    "ipdScaleRef": 1.02,
+    "style": "Browline",
+    "recommendedFor": [
+      "Oval",
+      "Round",
+      "Square",
+      "Heart",
+      "Diamond",
+      "Oblong"
+    ],
+    "color": "#262626",
+    "lensType": "open",
+    "model3D": {
+      "name": "Kotak Clubmaster Metal",
+      "glbFile": "https://pub-07b182ccb29d4da0be42051ce2b54afa.r2.dev/static/models3D/glasses1/glasses01.glb",
+      "fitWidthRatio": 3.32,
+      "ipdScaleRef": 1,
+      "yOffsetRatio": 0,
+      "frameColor": "#262626",
+      "metalColor": "#d4af37",
+      "style": "Browline",
+      "pivotOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotationOffsetDeg": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "templeFadeStart": 0.65
+    }
+  },
+  {
+    "id": "sunglasses-black",
+    "name": "Sunglasses Hitam",
+    "file": "sunglasses-black.png",
+    "fitWidthRatio": 1.44,
+    "ipdScaleRef": 1,
+    "style": "Sunglasses",
+    "recommendedFor": [],
+    "color": "#111111",
+    "lensType": "tinted",
+    "excludeFromAiMatch": true
+  },
+  {
+    "id": "sunglasses-square-metal",
+    "name": "Sunglasses Aviator Gold",
+    "file": "sunglasses-square-metal.png",
+    "fitWidthRatio": 1.4,
+    "ipdScaleRef": 0.98,
+    "style": "Aviator",
+    "recommendedFor": [],
+    "color": "#1a1a1a",
+    "lensType": "tinted",
+    "excludeFromAiMatch": true,
+    "model3D": {
+      "name": "Sunglasses Aviator Gold",
+      "glbFile": "https://pub-07b182ccb29d4da0be42051ce2b54afa.r2.dev/static/models3D/cyberpunk_johnny_silverhand_glasses.glb",
+      "fitWidthRatio": 2.8,
+      "ipdScaleRef": 1,
+      "yOffsetRatio": 0,
+      "frameColor": "#1a1a1a",
+      "metalColor": "#d4af37",
+      "isTinted": true,
+      "style": "Aviator",
+      "pivotOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotationOffsetDeg": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "templeFadeStart": 0.6
+    }
+  },
+  {
+    "id": "cateye-lebar-real",
+    "name": "Cat-Eye Lebar Real",
+    "file": "cateye-lebar-real.png",
+    "fitWidthRatio": 1.48,
+    "ipdScaleRef": 1.02,
+    "style": "Cat-Eye",
+    "recommendedFor": [
+      "Heart",
+      "Oval",
+      "Round",
+      "Diamond",
+      "Square"
+    ],
+    "color": "#8B4513",
+    "lensType": "open",
+    "isRealPhoto": true
+  },
+  {
+    "id": "hexagonal-rose-gold",
+    "name": "Hexagonal Rose Gold",
+    "file": "hexagonal-rose-gold.png",
+    "fitWidthRatio": 1.50,
+    "ipdScaleRef": 1.02,
+    "style": "Rounded hexagonal",
+    "material": "Metal",
+    "recommendedFor": [
+      "Square",
+      "Oblong",
+      "Heart",
+      "Diamond"
+    ],
+    "color": "#B76E79",
+    "lensType": "open",
+    "isRealPhoto": true
+  },
+  {
+    "id": "clubmaster-real",
+    "name": "Kotak Clubmaster Real",
+    "file": "clubmaster-real.png",
+    "fitWidthRatio": 1.50,
+    "ipdScaleRef": 1.02,
+    "style": "Browline",
+    "recommendedFor": [
+      "Oval",
+      "Round",
+      "Square",
+      "Heart",
+      "Diamond",
+      "Oblong"
+    ],
+    "color": "#262626",
+    "lensType": "open",
+    "isRealPhoto": true
+  },
+  {
+    "id": "square-plastik-real",
+    "name": "Kotak Plastik Hitam Real",
+    "file": "square-real.png",
+    "fitWidthRatio": 1.48,
+    "ipdScaleRef": 1.02,
+    "style": "Square",
+    "recommendedFor": [
+      "Round",
+      "Oval",
+      "Oblong"
+    ],
+    "color": "#1a1a1a",
+    "lensType": "open",
+    "isRealPhoto": true
+  },
+  {
+    "id": "oval-kecil-real",
+    "name": "Oval Kecil Real",
+    "file": "oval-kecil-real.png",
+    "fitWidthRatio": 1.48,
+    "ipdScaleRef": 1.02,
+    "style": "Oval",
+    "recommendedFor": [
+      "Square",
+      "Oblong",
+      "Diamond"
+    ],
+    "color": "#334155",
+    "lensType": "open",
+    "isRealPhoto": true
+  },
+  {
+    "id": "semi-kotak-real",
+    "name": "Semi Kotak Plastik Real",
+    "file": "semi-kotak-real.png",
+    "fitWidthRatio": 1.48,
+    "ipdScaleRef": 1.02,
+    "style": "Semi-Square",
+    "recommendedFor": [
+      "Heart",
+      "Oval",
+      "Round",
+      "Diamond"
+    ],
+    "color": "#C4956A",
+    "lensType": "open",
+    "isRealPhoto": true
+  },
+  {
+    "id": "sunglasses-real",
+    "name": "Sun Glasses Hitam Real",
+    "file": "sunglasses-real.png",
+    "fitWidthRatio": 1.44,
+    "ipdScaleRef": 1,
+    "style": "Sunglasses",
+    "recommendedFor": [],
+    "color": "#111111",
+    "lensType": "tinted",
+    "excludeFromAiMatch": true,
+    "isRealPhoto": true
+  },
+  {
+    "id": "aviator-real",
+    "name": "Sunglasses Aviator Real",
+    "file": "aviator-real.png",
+    "fitWidthRatio": 1.4,
+    "ipdScaleRef": 0.98,
+    "style": "Aviator",
+    "recommendedFor": [],
+    "color": "#c0a050",
+    "lensType": "tinted",
+    "excludeFromAiMatch": true,
+    "isRealPhoto": true
+  }
+]

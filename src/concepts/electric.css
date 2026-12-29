@@ -1,0 +1,144 @@
+.electric {
+  color: #0b1b35;
+}
+.electric-hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding-top: 70px;
+  padding-bottom: 65px;
+  min-height: 620px;
+  gap: 20px;
+}
+.electric-copy {
+  position: relative;
+  z-index: 2;
+}
+.electric-copy > .eyebrow {
+  color: #1769ff;
+}
+.electric-copy h1 {
+  font-size: 76px;
+  line-height: 1.06;
+  letter-spacing: -4px;
+  font-weight: 650;
+  margin: 30px 0;
+}
+.electric-copy h1 span {
+  color: #1769ff;
+}
+.electric-copy > p:not(.eyebrow) {
+  font-size: 12px;
+  color: #6a7688;
+  margin-bottom: 28px;
+}
+.electric .button.dark {
+  background: #1769ff;
+}
+.electric-arrow {
+  color: #1769ff;
+  margin-top: 40px;
+}
+.electric-visual {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f2f6ff;
+}
+.electric-ring {
+  position: absolute;
+  border: 1px solid #1769ff;
+  width: 88%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.electric-ring::after {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border: 1px solid #c1d6ff;
+  border-radius: 50%;
+}
+.electric-visual img {
+  position: relative;
+  width: 120%;
+  max-width: 120%;
+  height: 75%;
+  transform: rotate(-20deg);
+  filter: drop-shadow(0 20px 12px #1769ff22);
+}
+.electric-stamp {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  color: #1769ff;
+  font-size: 9px;
+  line-height: 1.9;
+  letter-spacing: 2px;
+}
+.electric-ticker {
+  background: #1769ff;
+  color: white;
+  padding: 20px 5%;
+  font-size: 21px;
+  letter-spacing: -0.5px;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+}
+.electric-ticker span {
+  color: #c4daff;
+}
+.electric .products {
+  padding-top: 80px;
+}
+.electric .product-photo {
+  border-bottom: 3px solid #1769ff;
+  background: #f4f7fc;
+}
+.electric .collections {
+  background: #f7f9fc;
+}
+.electric .collection-tile {
+  background: white;
+  border: 1px solid #e1e8f2;
+}
+.electric .story-art {
+  background: #e4ecfc;
+}
+.electric .booking-banner {
+  background: #1769ff;
+}
+.electric .care-steps > div > span {
+  color: #1769ff;
+}
+@container (max-width:700px) {
+  .electric-hero {
+    grid-template-columns: 1fr;
+    padding: 40px 6%;
+    gap: 35px;
+  }
+  .electric-copy h1 {
+    font-size: 57px;
+    letter-spacing: -3px;
+  }
+  .electric-arrow {
+    display: none;
+  }
+  .electric-visual {
+    height: 330px;
+  }
+  .electric-visual img {
+    width: 100%;
+    max-width: 100%;
+  }
+  .electric-ticker {
+    font-size: 13px;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 20px;
+  }
+  .electric .products {
+    padding-top: 50px;
+  }
+}

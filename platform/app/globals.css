@@ -1,0 +1,214 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Design System Variables (Lunar Eyewear Master Luxury Theme) ───────────── */
+:root {
+  --font-editorial: var(--font-pjs, "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  --font-poppins: var(--font-pjs, "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  --font-playfair: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-dm-serif: var(--font-pjs, "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+
+  /* Primary Tokens */
+  --color-forest: #1769ff;
+  --color-green: #1769ff;
+  --color-ivory: #f7f9fc;
+  --color-text-primary: #0b1b35;
+  --color-text-secondary: #687587;
+  --color-border: #dce4ee;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+html,
+body {
+  padding: 0;
+  margin: 0;
+  font-family: var(--font-pjs, "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  background-color: #f7f9fc;
+  color: #0b1b35;
+  -webkit-overflow-scrolling: touch;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overflow-x: clip;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Prevent iOS Safari automatic viewport zoom when focusing inputs on mobile */
+@media (max-width: 768px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-inter, "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-float-gentle,
+  .shutter-flash,
+  .animate-indeterminate,
+  .animate-shake,
+  .animate-bounce,
+  .animate-pulse,
+  .animate-ping {
+    animation: none !important;
+  }
+  .ios-tap-bounce {
+    transition: none !important;
+    will-change: auto;
+  }
+}
+
+/* Keep decorative floating motion lightweight on small screens */
+@media (max-width: 768px) {
+  .animate-float-gentle {
+    animation-duration: 6s;
+  }
+}
+
+/* Photobooth kiosk specific gesture locks */
+.kiosk-mode {
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+/* Disable tap highlight & text selection on interactive elements */
+button,
+a,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ── Floating Glasses Animation (Executive 3D Visual Effect) ──────────── */
+@keyframes float-gentle {
+  0%, 100% {
+    transform: translateY(0px) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(3deg);
+  }
+}
+.animate-float-gentle {
+  animation: float-gentle 4.5s ease-in-out infinite;
+}
+
+/* ── Shutter flash ───────────────────────────────────────────────────────── */
+@keyframes shutter-flash {
+  0%   { opacity: 0; }
+  15%  { opacity: 0.9; }
+  70%  { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+.shutter-flash {
+  animation: shutter-flash 0.32s ease-in-out forwards;
+}
+
+/* ── Clean custom scrollbar ────────────────────────────────────────────── */
+::-webkit-scrollbar        { width: 6px; height: 6px; }
+::-webkit-scrollbar-track  { background: transparent; }
+::-webkit-scrollbar-thumb  { background: #D5E2DA; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #1769ff; }
+
+/* ── Admin Dashboard High-Visibility Smooth Scrollbar ──────────────────── */
+.admin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #b8cdf5 #edf3ff;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+.admin-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.admin-scrollbar::-webkit-scrollbar-track {
+  background: #edf3ff;
+  border-radius: 4px;
+}
+
+.admin-scrollbar::-webkit-scrollbar-thumb {
+  background: #b8cdf5;
+  border-radius: 4px;
+  border: 1px solid #dce4ee;
+  transition: background-color 0.2s ease;
+}
+
+.admin-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #1769ff;
+}
+
+/* ── Admin Hairline Progress Indeterminate ────────────────────────────── */
+@keyframes indeterminate {
+  0%   { transform: translateX(-100%); width: 40%; }
+  50%  { transform: translateX(50%);  width: 60%; }
+  100% { transform: translateX(250%); width: 40%; }
+}
+
+.animate-indeterminate {
+  animation: indeterminate 1.4s cubic-bezier(0.65, 0.815, 0.735, 0.395) infinite;
+}
+
+/* ── Utility no-scrollbar ──────────────────────────────────────────────── */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ── Interactive Form Validation Shake Animation ───────────────────────── */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+
+.animate-shake {
+  animation: shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* ── iOS Tactile Tap Bounce & Elastic Momentum Utilities ───────────────── */
+.ios-tap-bounce {
+  transition: transform 0.18s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.18s ease;
+  will-change: transform;
+}
+.ios-tap-bounce:active {
+  transform: scale(0.92);
+  opacity: 0.82;
+}
+
+/* Hide Next.js dev-server overlay portal on mobile so it doesn't obstruct dock */
+@media (max-width: 1024px) {
+  nextjs-portal,
+  [data-nextjs-toast],
+  [data-nextjs-dialog-overlay] {
+    display: none !important;
+  }
+}

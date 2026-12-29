@@ -1,0 +1,5 @@
+import { chromium } from '@playwright/test';
+const browser=await chromium.launch({channel:'chrome',headless:true});const page=await browser.newPage({viewport:{width:1440,height:1100}});
+await page.goto('http://127.0.0.1:5173/design-lab?lang=id',{waitUntil:'domcontentloaded'});await page.locator('.eyewear-stage[data-ready=true]').waitFor();await page.locator('.quiet-visual').scrollIntoViewIfNeeded();await page.waitForTimeout(800);await page.screenshot({path:'screenshots/real-3d-desktop.png'});
+await page.locator('footer').scrollIntoViewIfNeeded();await page.waitForTimeout(700);await page.screenshot({path:'screenshots/tegal-footer-desktop.png'});
+await page.setViewportSize({width:390,height:900});await page.locator('.quiet-visual').scrollIntoViewIfNeeded();await page.waitForTimeout(500);await page.screenshot({path:'screenshots/real-3d-mobile.png'});await page.locator('footer').scrollIntoViewIfNeeded();await page.screenshot({path:'screenshots/tegal-footer-mobile.png'});await browser.close();

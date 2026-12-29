@@ -1,0 +1,269 @@
+import express from "express";
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import zlib from "node:zlib";
+import { spawn } from "node:child_process";
+import cms from "./cms.mjs";
+import { isPlatformPath } from "./platformRoutes.mjs";
+
+const PORT = Number(process.env.PORT || 5174);
+const PLATFORM_HOST = "127.0.0.1";
+const PLATFORM_PORT = Number(process.env.LUNAR_PLATFORM_PORT || 5180);
+const EXTERNAL_PLATFORM = process.env.LUNAR_EXTERNAL_PLATFORM === "1";
+
+const MIME_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".txt": "text/plain; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
+};
+
+const COMPRESSIBLE_EXT = new Set(Object.keys(MIME_TYPES));
+const compressedCache = new Map();
+
+function serveCompressedDist(distRoot) {
+  return (req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") return next();
+    const urlPath = (req.path || "/").replace(/\/+$/, "") || "/index.html";
+    const rel = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
+    const abs = path.resolve(distRoot, rel);
+    if (!abs.startsWith(distRoot)) return next();
+
+    const ext = path.extname(abs).toLowerCase();
+    if (!COMPRESSIBLE_EXT.has(ext) || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
+      return next();
+    }
+
+    const ae = String(req.headers["accept-encoding"] || "");
+    const encoding = ae.includes("br") ? "br" : ae.includes("gzip") ? "gzip" : null;
+    if (!encoding) return next();
+
+    const cacheKey = `${abs}:${encoding}`;
+    let entry = compressedCache.get(cacheKey);
+    const stat = fs.statSync(abs);
+
+    if (!entry || entry.mtimeMs !== stat.mtimeMs) {
+      const raw = fs.readFileSync(abs);
+      const body =
+        encoding === "br"
+          ? zlib.brotliCompressSync(raw, {
+              params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 },
+            })
+          : zlib.gzipSync(raw, { level: 6 });
+      entry = { mtimeMs: stat.mtimeMs, body };
+      compressedCache.set(cacheKey, entry);
+    }
+
+    res.setHeader("Content-Type", MIME_TYPES[ext]);
+    res.setHeader("Content-Encoding", encoding);
+    res.setHeader("Vary", "Accept-Encoding");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    if (urlPath.startsWith("/assets/")) {
+      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    } else if (ext === ".html") {
+      res.setHeader("Cache-Control", "no-cache");
+    } else {
+      res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
+    }
+    res.setHeader("Content-Length", entry.body.length);
+    if (req.method === "HEAD") return res.status(200).end();
+    return res.status(200).send(entry.body);
+  };
+}
+
+function startPlatformServer() {
+  const nextBin = path.resolve("platform/node_modules/next/dist/bin/next");
+  const child = spawn(
+    process.execPath,
+    [nextBin, "start", "--hostname", PLATFORM_HOST, "--port", String(PLATFORM_PORT)],
+    {
+      cwd: path.resolve("platform"),
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        NODE_ENV: "production",
+        NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || `http://localhost:${PORT}`,
+      },
+    },
+  );
+  child.on("exit", (code) => {
+    if (code && code !== 0) {
+      console.error(`[lunar-platform] exited with code ${code}`);
+    }
+  });
+  return child;
+}
+
+async function waitForPlatform(timeoutMs = 30000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const ok = await new Promise((resolve) => {
+      const req = http.get(
+        { host: PLATFORM_HOST, port: PLATFORM_PORT, path: "/api/admin/content", timeout: 1500 },
+        (res) => {
+          res.resume();
+          resolve(res.statusCode && res.statusCode < 500);
+        },
+      );
+      req.on("error", () => resolve(false));
+      req.on("timeout", () => {
+        req.destroy();
+        resolve(false);
+      });
+    });
+    if (ok) return true;
+    await new Promise((r) => setTimeout(r, 350));
+  }
+  return false;
+}
+
+function proxyToPlatform(req, res) {
+  const headers = {
+    ...req.headers,
+    host: req.headers.host || `localhost:${PORT}`,
+    "x-forwarded-host": req.headers.host || `localhost:${PORT}`,
+    "x-forwarded-proto": req.protocol || "http",
+  };
+  const proxyReq = http.request(
+    {
+      hostname: PLATFORM_HOST,
+      port: PLATFORM_PORT,
+      path: req.originalUrl,
+      method: req.method,
+      headers,
+    },
+    (proxyRes) => {
+      res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
+      proxyRes.pipe(res, { end: true });
+    },
+  );
+
+  proxyReq.on("error", (err) => {
+    console.error("[lunar-proxy] Platform error:", err.message);
+    if (!res.headersSent) {
+      res.status(502).json({ error: "Lunar platform service unavailable." });
+    }
+  });
+
+  req.pipe(proxyReq, { end: true });
+}
+
+async function main() {
+  let platformChild = null;
+  if (!EXTERNAL_PLATFORM) {
+    platformChild = startPlatformServer();
+    const ready = await waitForPlatform();
+    if (!ready) {
+      console.error("[lunar] Timed out waiting for platform server on port", PLATFORM_PORT);
+      platformChild.kill();
+      process.exit(1);
+    }
+  }
+
+  const app = express();
+  app.disable("x-powered-by");
+
+  // Never expose local admin data, env files, or server source via static routes
+  app.use((req, res, next) => {
+    let decoded = req.originalUrl || "";
+    try {
+      decoded = decodeURIComponent(decoded);
+    } catch {
+      return res.status(400).end();
+    }
+    if (
+      decoded.includes(".lunar-data") ||
+      decoded.includes(".env") ||
+      decoded.startsWith("/server/") ||
+      decoded.startsWith("/platform/")
+    ) {
+      return res.status(404).end();
+    }
+    next();
+  });
+
+  // Legacy/standalone landing CMS fallback
+  app.use("/api/lunar", cms);
+
+  // Proxy full Try-On, Photobooth, Admin CMS, Katalog, Marketplace, and Next API routes
+  app.use((req, res, next) => {
+    if (isPlatformPath(req.originalUrl)) {
+      return proxyToPlatform(req, res);
+    }
+    next();
+  });
+
+  const distRoot = path.resolve("dist");
+  app.use(serveCompressedDist(distRoot));
+  app.use(
+    express.static(distRoot, {
+      etag: true,
+      lastModified: true,
+      setHeaders: (res, filePath) => {
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        if (/\.glb$/i.test(filePath)) {
+          res.setHeader("Content-Type", "model/gltf-binary");
+          res.setHeader("Cache-Control", "public, max-age=604800, immutable");
+        } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        } else if (/\.(webp|png|jpe?g|avif|woff2?)$/i.test(filePath)) {
+          res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
+        }
+      },
+    }),
+  );
+
+  // SPA fallback (compressed index.html)
+  app.use((req, res) => {
+    const indexPath = path.resolve(distRoot, "index.html");
+    const ae = String(req.headers["accept-encoding"] || "");
+    const encoding = ae.includes("br") ? "br" : ae.includes("gzip") ? "gzip" : null;
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    if (!encoding) return res.sendFile(indexPath);
+    const cacheKey = `${indexPath}:${encoding}`;
+    const stat = fs.statSync(indexPath);
+    let entry = compressedCache.get(cacheKey);
+    if (!entry || entry.mtimeMs !== stat.mtimeMs) {
+      const raw = fs.readFileSync(indexPath);
+      const body =
+        encoding === "br"
+          ? zlib.brotliCompressSync(raw, {
+              params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 },
+            })
+          : zlib.gzipSync(raw, { level: 6 });
+      entry = { mtimeMs: stat.mtimeMs, body };
+      compressedCache.set(cacheKey, entry);
+    }
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Content-Encoding", encoding);
+    res.setHeader("Vary", "Accept-Encoding");
+    return res.status(200).send(entry.body);
+  });
+
+  const HOST = process.env.HOST || "0.0.0.0";
+  const server = app.listen(PORT, HOST, () => {
+    console.log(`Lunar Eyewear unified server ready at http://localhost:${PORT}`);
+    console.log(`  Landing:    http://localhost:${PORT}/`);
+    console.log(`  Try-On AR:  http://localhost:${PORT}/try-on`);
+    console.log(`  Photobooth: http://localhost:${PORT}/photobooth`);
+    console.log(`  Admin CMS:  http://localhost:${PORT}/admin`);
+  });
+
+  const shutdown = () => {
+    server.close();
+    if (platformChild && !platformChild.killed) {
+      platformChild.kill();
+    }
+    process.exit(0);
+  };
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+}
+
+main();

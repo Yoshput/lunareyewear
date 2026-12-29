@@ -1,0 +1,1367 @@
+"use client";
+
+/**
+ * TryOnExperience.tsx · Lunar Eyewear
+ * Professional 2D Virtual Try-On optical retail interface.
+ *
+ * Design Guidelines:
+ * - Premium optical boutique aesthetic with natural brand palette (#1769ff, #f7f9fc, #0b1b35, #dce4ee)
+ * - Typography: Semibold (600) headings/product names, Medium (500) actions, Regular (400) body
+ * - Consistent Lucide icons throughout (Zero decorative emojis)
+ * - Dual Mode: Live Camera & Client-Side Photo Upload (MediaPipe FaceLandmarker)
+ * - Compact, professional adjustment toolbar (Size, Position, Rotation, Reset)
+ * - High-resolution single-capture modal with instant HD download and WhatsApp stock inquiry
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import {
+  Camera,
+  Upload,
+  MessageCircle,
+  RotateCcw,
+  RotateCw,
+  Maximize,
+  Minimize,
+  SlidersHorizontal,
+  ScanFace,
+  ArrowLeft,
+  ArrowRight,
+  Plus,
+  Minus,
+  ChevronUp,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Check,
+  RefreshCw,
+  Download,
+  X,
+  Compass,
+  LayoutGrid,
+  Layers,
+  Scale,
+  MapPin,
+  ExternalLink,
+  Info,
+} from "lucide-react";
+import type { NormalizedLandmark } from "@mediapipe/tasks-vision";
+import FaceTracker, { type FaceTrackerHandle } from "@/components/ar/FaceTracker";
+import PhotoTryOnCanvas, { type PhotoTryOnHandle } from "./PhotoTryOnCanvas";
+import ValuttonCollection from "./ValuttonCollection";
+import { findPremiumFrame } from "@/lib/premiumCollection";
+import manifestRaw from "@/public/glasses/manifest.json";
+import { getFrameCalibration } from "@/lib/tryOnCalibration";
+import {
+  detectFaceShape,
+  calculateFrameMatch,
+  FaceShapeStabilizer,
+  type FaceShape,
+  type FaceShapeResult,
+  type FrameMatchDetail,
+  SHAPE_META,
+} from "@/lib/faceShape";
+import { trackTryOn, trackArStage } from "@/lib/telemetry";
+import { BRANCHES, CS_WHATSAPP_NUMBER, type Branch } from "@/lib/branches";
+
+interface GlassesMeta {
+  id: string;
+  name: string;
+  file: string;
+  fitWidthRatio: number;
+  ipdScaleRef?: number;
+  style: string;
+  material?: string;
+  recommendedFor: string[];
+  color: string;
+  lensType?: string;
+  isRealPhoto?: boolean;
+  excludeFromAiMatch?: boolean;
+}
+
+// Strictly include the real product photo frames (+ Tanpa Kacamata)
+const tryOnManifest = (manifestRaw as GlassesMeta[]).filter(
+  (g) => g.id === "none" || g.isRealPhoto === true
+);
+
+export default function TryOnExperience() {
+  const searchParams = useSearchParams();
+  const isDebugAR = searchParams?.get("debugAR") === "1";
+
+  const faceTrackerRef = useRef<FaceTrackerHandle>(null);
+  const photoCanvasRef = useRef<PhotoTryOnHandle>(null);
+  const cameraContainerRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Default to requested ?frame=<id> query param if present, otherwise first real photo asset
+  const initialIndex = useMemo(() => {
+    const requestedFrame = searchParams?.get("frame");
+    if (requestedFrame) {
+      const matchedIdx = tryOnManifest.findIndex((g) => g.id === requestedFrame);
+      if (matchedIdx >= 0) return matchedIdx;
+    }
+    const realIdx = tryOnManifest.findIndex((g) => g.isRealPhoto);
+    return realIdx >= 0 ? realIdx : 0;
+  }, [searchParams]);
+
+  // Mode: Live Camera vs. Uploaded Photo
+  const [tryOnMode, setTryOnMode] = useState<"camera" | "photo">("camera");
+  const [uploadedPhotoUrl, setUploadedPhotoUrl] = useState<string | null>(null);
+
+  const [selectedIndex, setSelectedIndex] = useState(initialIndex);
+  const requestedFrameParam = searchParams?.get("frame");
+  const initialPremiumFrame = findPremiumFrame(requestedFrameParam);
+  const [valuttonOpen, setValuttonOpen] = useState(!requestedFrameParam || Boolean(initialPremiumFrame));
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+
+  // Manual Adjustment States (Size, X/Y Position, Rotation)
+  const [manualScale, setManualScale] = useState<number>(1.0);
+  const [manualOffsetX, setManualOffsetX] = useState<number>(0);
+  const [manualOffsetY, setManualOffsetY] = useState<number>(0);
+  const [manualRotation, setManualRotation] = useState<number>(0);
+
+  // Camera & Tracking states
+  const [beautyMode, setBeautyMode] = useState<boolean>(true);
+  const [cameraFacing, setCameraFacing] = useState<"user" | "environment">("user");
+  const [cameraFailed, setCameraFailed] = useState(false);
+  const [faceDetected, setFaceDetected] = useState<boolean>(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [isCapturing, setIsCapturing] = useState<boolean>(false);
+  const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [showFineTune, setShowFineTune] = useState<boolean>(false);
+
+  // Frame Comparison State
+  const [isComparing, setIsComparing] = useState<boolean>(false);
+  const [compareTargetIndex, setCompareTargetIndex] = useState<number>(() => {
+    const nextIdx = (initialIndex + 1) % tryOnManifest.length;
+    return nextIdx;
+  });
+
+  // Selected Branch for WhatsApp Consultation
+  const [selectedBranchId, setSelectedBranchId] = useState<string>("tegal");
+  const selectedBranch = useMemo(
+    () => BRANCHES.find((b) => b.id === selectedBranchId) || BRANCHES[0],
+    [selectedBranchId]
+  );
+
+  const activeGlasses = tryOnManifest[selectedIndex] || tryOnManifest[0];
+  const activeCalibration = useMemo(() => getFrameCalibration(activeGlasses.id), [activeGlasses.id]);
+
+  // Combined scale factor & fine-tuned offsets
+  const effectiveFitWidthRatio = (activeGlasses.fitWidthRatio || 1.45) * activeCalibration.scaleMultiplier;
+  const effectiveOffsetX = manualOffsetX + (activeCalibration.offsetX || 0);
+  const effectiveOffsetY = manualOffsetY + (activeCalibration.offsetY || 0);
+
+  // Face Shape Detection & Recommendations
+  const [detectedFaceShape, setDetectedFaceShape] = useState<FaceShape | null>(null);
+  const [manualFaceShape, setManualFaceShape] = useState<FaceShape | null>(null);
+  const [faceShapeResult, setFaceShapeResult] = useState<FaceShapeResult | null>(null);
+  const stabilizerRef = useRef(new FaceShapeStabilizer(14));
+  const hasAutoNotifiedRef = useRef<boolean>(false);
+
+  // Active shape is user's manual choice or AI detected shape
+  const activeFaceShape: FaceShape | null = manualFaceShape || detectedFaceShape;
+
+  // Active frame AI compatibility score & reasons
+  const activeMatch = useMemo<FrameMatchDetail | null>(() => {
+    if (!activeFaceShape || activeGlasses.id === "none") return null;
+    return calculateFrameMatch(activeFaceShape, activeGlasses);
+  }, [activeFaceShape, activeGlasses]);
+
+  // Comparison target frame & score
+  const compareTargetGlasses = tryOnManifest[compareTargetIndex] || tryOnManifest[0];
+  const compareMatch = useMemo<FrameMatchDetail | null>(() => {
+    if (!activeFaceShape || compareTargetGlasses.id === "none") return null;
+    return calculateFrameMatch(activeFaceShape, compareTargetGlasses);
+  }, [activeFaceShape, compareTargetGlasses]);
+
+  // Toast feedback helper
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage((prev) => (prev === msg ? null : prev));
+    }, 2800);
+  }, []);
+
+  // Live camera landmarks handler with temporal stabilizer
+  const handleLiveLandmarks = useCallback(
+    (lm: Array<{ x: number; y: number; z: number }> | null) => {
+      if (!lm || lm.length < 468) return;
+      const res = detectFaceShape(lm);
+      const stableShape = stabilizerRef.current.push(res.shape);
+
+      setDetectedFaceShape((prev) => {
+        if (prev !== stableShape) {
+          setFaceShapeResult({ ...res, shape: stableShape });
+          if (!hasAutoNotifiedRef.current) {
+            hasAutoNotifiedRef.current = true;
+            showToast(`Wajah terdeteksi: ${stableShape} (Rekomendasi aktif)`);
+          }
+          return stableShape;
+        }
+        return prev;
+      });
+    },
+    [showToast]
+  );
+
+  // Photo upload landmarks handler
+  const handlePhotoLandmarks = useCallback(
+    (lm: NormalizedLandmark[]) => {
+      if (!lm || lm.length < 468) return;
+      const res = detectFaceShape(lm);
+      setDetectedFaceShape(res.shape);
+      setFaceShapeResult(res);
+      showToast(`Wajah terdeteksi: ${res.shape}`);
+    },
+    [showToast]
+  );
+
+  // Apply recommendation action
+  const handleApplyRecommendation = useCallback(
+    (targetShape?: FaceShape) => {
+      const shapeToUse = targetShape || activeFaceShape || "Diamond";
+      const meta = SHAPE_META[shapeToUse];
+      if (!meta) return;
+
+      const topId = meta.glasses;
+      const foundIdx = tryOnManifest.findIndex((g) => g.id === topId);
+      if (foundIdx >= 0) {
+        setSelectedIndex(foundIdx);
+        const chosen = tryOnManifest[foundIdx];
+        if (chosen) trackTryOn(chosen.id, chosen.name);
+      } else {
+        const fallbackIdx = tryOnManifest.findIndex(
+          (g) => g.recommendedFor && g.recommendedFor.includes(shapeToUse)
+        );
+        if (fallbackIdx >= 0) setSelectedIndex(fallbackIdx);
+      }
+
+      setSelectedCategory("recommended");
+      showToast(`Rekomendasi Wajah ${shapeToUse} diterapkan!`);
+    },
+    [activeFaceShape, showToast]
+  );
+
+  // Filter categories
+  const categories = useMemo(() => {
+    const realCount = tryOnManifest.filter((g) => g.isRealPhoto).length;
+    const baseCats: Array<{ id: string; label: string }> = [
+      { id: "all", label: `Semua (${realCount})` },
+    ];
+    if (activeFaceShape) {
+      const matchCount = tryOnManifest.filter(
+        (g) => g.isRealPhoto && g.recommendedFor && g.recommendedFor.includes(activeFaceShape)
+      ).length;
+      baseCats.push({
+        id: "recommended",
+        label: `Rekomendasi (${activeFaceShape} - ${matchCount})`,
+      });
+    }
+    return [
+      ...baseCats,
+      { id: "Cat-Eye", label: "Cat-Eye" },
+      { id: "Hexagonal", label: "Hexagonal" },
+      { id: "Square", label: "Kotak" },
+      { id: "Oval", label: "Oval" },
+      { id: "Sunglasses", label: "Sunglasses" },
+    ];
+  }, [activeFaceShape]);
+
+  const filteredGlasses = useMemo(() => {
+    return tryOnManifest.filter((g) => {
+      if (g.id === "none") return true;
+      if (selectedCategory === "all") return true;
+      if (selectedCategory === "recommended") {
+        if (!activeFaceShape) return true;
+        return g.recommendedFor && g.recommendedFor.includes(activeFaceShape);
+      }
+      if (selectedCategory === "Cat-Eye") return g.style?.toLowerCase().includes("cat-eye");
+      if (selectedCategory === "Hexagonal") return g.style?.toLowerCase().includes("hexagonal");
+      if (selectedCategory === "Sunglasses") return g.style === "Sunglasses" || g.style === "Aviator";
+      if (selectedCategory === "Square") return g.style === "Square" || g.style === "Semi-Square" || g.style === "Browline";
+      return g.style === selectedCategory;
+    });
+  }, [selectedCategory, activeFaceShape]);
+
+  const topRecommendedFrames = useMemo(() => {
+    const realFrames = tryOnManifest.filter((g) => g.isRealPhoto && g.id !== "none");
+    if (!activeFaceShape) return realFrames.slice(0, 2);
+    const matching = realFrames.filter(
+      (g) => g.recommendedFor && g.recommendedFor.includes(activeFaceShape)
+    );
+    return (matching.length >= 2 ? matching : realFrames).slice(0, 2);
+  }, [activeFaceShape]);
+
+  // Select frame
+  const handleSelectGlasses = useCallback(
+    (index: number) => {
+      setSelectedIndex(index);
+      const chosen = tryOnManifest[index];
+      if (chosen && chosen.id !== "none") {
+        trackTryOn(chosen.id, chosen.name);
+      }
+    },
+    []
+  );
+
+  // Reset all manual fitting adjustments
+  const handleResetFitting = useCallback(() => {
+    setManualScale(1.0);
+    setManualOffsetX(0);
+    setManualOffsetY(0);
+    setManualRotation(0);
+    showToast("Fitting dikembalikan ke posisi otomatis");
+  }, [showToast]);
+
+  // Handle Photo Upload
+  const handlePhotoUpload = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      const validTypes = ["image/jpeg", "image/png", "image/webp"];
+      if (!validTypes.includes(file.type)) {
+        showToast("Format file tidak didukung. Harap pilih foto JPG, PNG, atau WebP.");
+        return;
+      }
+
+      if (file.size > 15 * 1024 * 1024) {
+        showToast("Ukuran file terlalu besar. Maksimum 15MB.");
+        return;
+      }
+
+      const url = URL.createObjectURL(file);
+      setUploadedPhotoUrl(url);
+      setTryOnMode("photo");
+      showToast("Foto berhasil dimuat. Memproses deteksi wajah...");
+      e.target.value = "";
+    },
+    [showToast]
+  );
+
+  // Switch camera facing mode
+  const handleToggleCamera = useCallback(() => {
+    setCameraFacing((prev) => {
+      const next = prev === "user" ? "environment" : "user";
+      showToast(next === "user" ? "Kamera Depan Aktif" : "Kamera Belakang Aktif");
+      return next;
+    });
+  }, [showToast]);
+
+  // Fullscreen toggle
+  const handleToggleFullscreen = useCallback(() => {
+    if (!document.fullscreenElement) {
+      cameraContainerRef.current?.requestFullscreen?.().catch(() => {});
+      setIsFullscreen(true);
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+      setIsFullscreen(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+
+  // Single photo capture
+  const handleCapture = useCallback(() => {
+    setIsCapturing(true);
+
+    setTimeout(() => {
+      let dataUrl: string | null = null;
+      if (tryOnMode === "camera") {
+        dataUrl = faceTrackerRef.current?.captureFrame() ?? null;
+      } else {
+        dataUrl = photoCanvasRef.current?.captureComposite() ?? null;
+      }
+
+      setIsCapturing(false);
+      if (dataUrl) {
+        setCapturedPhoto(dataUrl);
+        trackArStage("completed", {frameId:activeGlasses.id,frameName:activeGlasses.name});
+        showToast("Foto try-on berhasil diambil");
+      } else {
+        showToast(
+          tryOnMode === "camera"
+            ? "Gagal mengambil foto. Pastikan kamera aktif dan wajah terdeteksi."
+            : "Gagal menyimpan foto. Pastikan foto telah dimuat dengan benar."
+        );
+      }
+    }, 150);
+  }, [tryOnMode, showToast, activeGlasses]);
+
+  // Direct download captured photo
+  const handleDownloadPhoto = useCallback(async () => {
+    if (!capturedPhoto) return;
+    const ts = Date.now();
+    const link = document.createElement("a");
+    link.download = `isy-tryon-${activeGlasses.id}-${ts}.jpg`;
+    link.href = capturedPhoto;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    showToast("Foto tersimpan di perangkat Anda");
+  }, [capturedPhoto, activeGlasses, showToast]);
+
+  const whatsappUrl = useMemo(() => {
+    const frameName = activeGlasses.name;
+    const branchName = selectedBranch.name;
+    const shapeNote = activeFaceShape ? ` (Rekomendasi Wajah: ${activeFaceShape})` : "";
+    const msg = `Halo ${branchName}, saya baru saja mencoba frame "${frameName}"${shapeNote} di Virtual Try-On website Lunar Eyewear. Apakah model ini tersedia di cabang ${selectedBranch.city}? Terima kasih.`;
+    const targetPhone = selectedBranch.waNumber || CS_WHATSAPP_NUMBER;
+    return `https://wa.me/${targetPhone}?text=${encodeURIComponent(msg)}`;
+  }, [activeGlasses, selectedBranch, activeFaceShape]);
+
+  const handleOpenWhatsApp = useCallback(() => {
+    trackArStage("inquiry", {frameId:activeGlasses.id});
+  }, [activeGlasses]);
+
+  // Sync ?frame=<id> query param when arriving from Marketplace or changing selection
+  useEffect(() => {
+    const requestedFrame = searchParams?.get("frame");
+    if (!requestedFrame) return;
+    if (findPremiumFrame(requestedFrame)) {
+      setValuttonOpen(true);
+      return;
+    }
+    const matchedIdx = tryOnManifest.findIndex((g) => g.id === requestedFrame);
+    if (matchedIdx < 0) return;
+
+    setValuttonOpen(false);
+    setSelectedCategory("all");
+    setSelectedIndex(matchedIdx);
+    const chosen = tryOnManifest[matchedIdx];
+    if (chosen && chosen.id !== "none") {
+      trackTryOn(chosen.id, chosen.name);
+      showToast(`Mencoba ${chosen.name}`);
+    }
+
+    const t = setTimeout(() => {
+      const btn = document.querySelector(`[data-frame-id="${requestedFrame}"]`);
+      if (btn instanceof HTMLElement) {
+        btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+      }
+    }, 180);
+
+    return () => clearTimeout(t);
+  }, [searchParams, showToast]);
+
+  const hasAdjustments = manualScale !== 1.0 || manualOffsetX !== 0 || manualOffsetY !== 0 || manualRotation !== 0;
+
+  return (
+    <div className="min-h-screen bg-[#f7f9fc] text-[#0b1b35] flex flex-col font-sans selection:bg-[#1769ff] selection:text-white animate-in fade-in slide-in-from-bottom-2 duration-300 ease-out">
+      {/* Hidden File Input for Photo Upload */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="hidden"
+        onChange={handlePhotoUpload}
+      />
+
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 animate-in fade-in slide-in-from-top-2 duration-200 pointer-events-none">
+          <div className="rounded-xl bg-[#0b1b35]/90 text-white px-4 py-2 text-xs font-medium shadow-lg border border-white/10 backdrop-blur-md flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#16835B]" />
+            <span>{toastMessage}</span>
+          </div>
+        </div>
+      )}
+
+      {/* ══ HEADER BAR ═══════════════════════════════════════════════════ */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#dce4ee] px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/"
+            className="flex items-center gap-1.5 text-xs font-medium text-[#68756D] hover:text-[#1769ff] transition-colors py-1.5 px-2.5 rounded-lg border border-[#dce4ee] bg-[#F7F8F5] hover:bg-white"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Kembali</span>
+          </Link>
+
+          <Link href="/" className="inline-block">
+            <Image
+              src="/brand/lunar-logo.png"
+              alt="Lunar Eyewear"
+              width={105}
+              height={36}
+              priority
+              className="h-7 w-auto object-contain"
+            />
+          </Link>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Link
+            href="/katalog"
+            className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-[#0b1b35] hover:text-[#1769ff] py-1.5 px-3 rounded-lg border border-[#dce4ee] bg-white transition-all hover:bg-[#F7F8F5]"
+          >
+            <span>Koleksi Frame</span>
+          </Link>
+          <Link
+            href="/quiz"
+            className="hidden md:inline-flex items-center gap-1.5 text-xs font-medium text-[#0b1b35] hover:text-[#1769ff] py-1.5 px-3 rounded-lg border border-[#dce4ee] bg-white transition-all hover:bg-[#F7F8F5]"
+          >
+            <Compass className="w-3.5 h-3.5 text-[#68756D]" />
+            <span>Quiz Wajah</span>
+          </Link>
+          <Link
+            href="/photobooth"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#1769ff] hover:bg-[#0B3B2A] py-1.5 px-3.5 rounded-lg shadow-xs transition-all active:scale-95"
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            <span>Photobooth</span>
+          </Link>
+        </div>
+      </header>
+
+      {/* ══ MAIN CONTENT (CLEAN 2-COL EDITORIAL LAYOUT LIKE MOCKUP) ═══════ */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 min-w-0">
+        {/* Breadcrumb & Hero Heading */}
+        <div className="mb-4 sm:mb-6">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#68756D] mb-1">
+            <Link href="/" className="hover:text-[#1769ff] transition-colors">
+              Beranda
+            </Link>
+            <ChevronRight className="w-3 h-3" />
+            <span className="text-[#0b1b35]">Virtual Try-On</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1769ff] tracking-tight">
+            Virtual Try-On
+          </h1>
+          <p className="text-xs sm:text-sm text-[#68756D] mt-1">
+            Coba berbagai frame langsung di wajahmu dan temukan yang paling cocok.
+          </p>
+        </div>
+
+        <div className="mb-4 flex justify-start lg:-mt-16 lg:mb-8 lg:justify-end">
+          <div className="inline-flex rounded-xl border border-[#dce5de] bg-white p-1 text-sm font-semibold">
+            {["Frame Premium 2026", "Koleksi lainnya"].map((label,i) => (
+              <button key={label} type="button" aria-pressed={valuttonOpen === (i===0)}
+                onClick={() => setValuttonOpen(i===0)}
+                className={`rounded-lg px-4 py-2 transition ${valuttonOpen === (i===0) ? "bg-[#1769ff] text-white" : "text-[#53675c] hover:bg-[#eff5f0]"}`}>{label}</button>
+            ))}
+          </div>
+        </div>
+        {valuttonOpen ? <ValuttonCollection initialFrameId={requestedFrameParam} /> :
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+          {/* ── LEFT: CLEAN CAMERA / PHOTO PREVIEW + 3-BUTTON ACTION BAR ─── */}
+          <section className="lg:col-span-7 flex flex-col min-w-0">
+            <div className="rounded-2xl border border-[#dce4ee] bg-white overflow-hidden shadow-xs">
+              {/* Viewport Frame */}
+              <div
+                ref={cameraContainerRef}
+                className="relative w-full aspect-[4/5] sm:aspect-[4/3] bg-[#0b1b35] overflow-hidden flex items-center justify-center"
+              >
+                {/* Shutter flash effect */}
+                {isCapturing && (
+                  <div className="absolute inset-0 bg-white z-50 animate-out fade-out duration-300 pointer-events-none" />
+                )}
+
+                {/* Mode 1: Live Camera Mode */}
+                {tryOnMode === "camera" && !valuttonOpen && (
+                  <FaceTracker
+                    ref={faceTrackerRef}
+                    glassesSrc={activeGlasses.file ? `/glasses/${activeGlasses.file}?v=5` : ""}
+                    fitWidthRatio={effectiveFitWidthRatio}
+                    ipdScaleRef={(activeGlasses as any).ipdScaleRef ?? 1.0}
+                    manualOffsetX={effectiveOffsetX}
+                    manualOffsetY={effectiveOffsetY}
+                    manualScale={manualScale}
+                    manualRotation={manualRotation}
+                    numFaces={1}
+                    beautyMode={beautyMode}
+                    facingMode={cameraFacing}
+                    renderMode="2d"
+                    scanIntro={false}
+                    showFaceGuide={false}
+                    trackingEnabled={true}
+                    onCameraFailure={setCameraFailed}
+                    onFaceCountChange={(count) => setFaceDetected(count > 0)}
+                    onLandmarksChange={handleLiveLandmarks}
+                    className="w-full h-full object-cover"
+                  />
+                )}
+
+                {/* Mode 2: Photo Upload Mode */}
+                {tryOnMode === "photo" &&
+                  (uploadedPhotoUrl ? (
+                    <PhotoTryOnCanvas
+                      ref={photoCanvasRef}
+                      imageSrc={uploadedPhotoUrl}
+                      glassesSrc={activeGlasses.file ? `/glasses/${activeGlasses.file}?v=5` : ""}
+                      fitWidthRatio={effectiveFitWidthRatio}
+                      manualScale={manualScale}
+                      manualOffsetX={effectiveOffsetX}
+                      manualOffsetY={effectiveOffsetY}
+                      manualRotation={manualRotation}
+                      onFaceDetected={(detected) => setFaceDetected(detected)}
+                      onLandmarksDetected={handlePhotoLandmarks}
+                      onError={(err) => showToast(err)}
+                      className="w-full h-full"
+                    />
+                  ) : (
+                    <div
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-full h-full flex flex-col items-center justify-center text-white/80 p-6 text-center cursor-pointer hover:bg-white/5 transition-colors"
+                    >
+                      <div className="h-14 w-14 rounded-2xl bg-white/10 border border-white/10 flex items-center justify-center text-white/70 mb-3">
+                        <Upload className="w-6 h-6" />
+                      </div>
+                      <h3 className="text-sm font-semibold text-white mb-1">
+                        Pilih Foto Wajah untuk Dicoba
+                      </h3>
+                      <p className="text-xs text-white/60 max-w-sm mb-4">
+                        Gunakan foto wajah tampak depan dengan pencahayaan memadai (JPG, PNG, atau WebP).
+                      </p>
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white text-[#1769ff] text-xs font-semibold shadow-sm"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>Pilih Berkas Foto</span>
+                      </button>
+                    </div>
+                  ))}
+
+                {/* Top Overlay: Clean Status Pill (Left) + Mode & Utility Pills (Right) */}
+                <div className="absolute top-3 inset-x-3 z-30 flex items-center justify-between gap-2 pointer-events-none">
+                  <div className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-white/95 backdrop-blur-md px-3 py-1 text-[11px] font-semibold text-[#0b1b35] shadow-xs border border-black/5">
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        faceDetected ? "bg-[#16835B]" : "bg-amber-400"
+                      }`}
+                    />
+                    <span>
+                      {tryOnMode === "camera" && cameraFailed ? "Coba unggah foto" : faceDetected
+                        ? "Kamera siap"
+                        : tryOnMode === "camera"
+                        ? "Arahkan wajah ke kamera"
+                        : "Memproses foto"}
+                    </span>
+                  </div>
+
+                  <div className="pointer-events-auto flex items-center gap-1.5">
+                    <div className="inline-flex rounded-full bg-white/90 backdrop-blur-md p-0.5 shadow-xs border border-black/5">
+                      <button
+                        type="button"
+                        onClick={() => setTryOnMode("camera")}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                          tryOnMode === "camera"
+                            ? "bg-[#1769ff] text-white"
+                            : "text-[#0b1b35]/70 hover:text-[#0b1b35]"
+                        }`}
+                      >
+                        Kamera
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!uploadedPhotoUrl) {
+                            fileInputRef.current?.click();
+                          } else {
+                            setTryOnMode("photo");
+                          }
+                        }}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                          tryOnMode === "photo"
+                            ? "bg-[#1769ff] text-white"
+                            : "text-[#0b1b35]/70 hover:text-[#0b1b35]"
+                        }`}
+                      >
+                        Unggah Foto
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowFineTune((prev) => !prev)}
+                      title="Sesuaikan ukuran & posisi frame"
+                      className={`h-7 w-7 rounded-full backdrop-blur-md border flex items-center justify-center transition-all shadow-xs cursor-pointer ${
+                        showFineTune || hasAdjustments
+                          ? "bg-[#1769ff] text-white border-[#1769ff]"
+                          : "bg-white/90 text-[#0b1b35] border-black/5 hover:bg-white"
+                      }`}
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleToggleFullscreen}
+                      title="Layar Penuh"
+                      className="hidden sm:flex h-7 w-7 rounded-full bg-white/90 hover:bg-white text-[#0b1b35] backdrop-blur-md border border-black/5 items-center justify-center transition-all shadow-xs cursor-pointer"
+                    >
+                      {isFullscreen ? (
+                        <Minimize className="w-3.5 h-3.5" />
+                      ) : (
+                        <Maximize className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Debug AR info */}
+                {isDebugAR && (
+                  <div className="absolute bottom-3 left-3 z-40 bg-[#0b1b35]/90 text-[10px] text-emerald-300 font-mono p-2 rounded-md border border-white/10">
+                    <p>DEBUG AR MODE</p>
+                    <p>Frame: {activeGlasses.id}</p>
+                    <p>Scale: {manualScale.toFixed(2)}x</p>
+                    <p>Offset: ({manualOffsetX}, {manualOffsetY})</p>
+                    <p>Rot: {manualRotation.toFixed(2)} rad</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Collapsible Fine-Tune Bar (Clean, off-video) */}
+              {showFineTune && (
+                <div className="flex flex-wrap items-center justify-center gap-2 px-3 py-2.5 bg-[#F7F8F5] border-t border-[#dce4ee] text-xs">
+                  <div className="flex items-center gap-1 pr-2 border-r border-[#dce4ee]">
+                    <button
+                      type="button"
+                      onClick={() => setManualScale((prev) => Math.max(0.7, parseFloat((prev - 0.05).toFixed(2))))}
+                      className="h-7 w-7 rounded-lg bg-white border border-[#dce4ee] hover:bg-[#FAF7F0] flex items-center justify-center cursor-pointer"
+                      aria-label="Kecilkan Frame"
+                    >
+                      <Minus className="w-3 h-3" />
+                    </button>
+                    <span className="text-[11px] font-bold tabular-nums min-w-[38px] text-center">
+                      {Math.round(manualScale * 100)}%
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setManualScale((prev) => Math.min(1.4, parseFloat((prev + 0.05).toFixed(2))))}
+                      className="h-7 w-7 rounded-lg bg-white border border-[#dce4ee] hover:bg-[#FAF7F0] flex items-center justify-center cursor-pointer"
+                      aria-label="Besarkan Frame"
+                    >
+                      <Plus className="w-3 h-3" />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1 pr-2 border-r border-[#dce4ee]">
+                    <button
+                      type="button"
+                      onClick={() => setManualOffsetX((prev) => prev - 4)}
+                      className="h-7 w-7 rounded-lg bg-white border border-[#dce4ee] hover:bg-[#FAF7F0] flex items-center justify-center cursor-pointer"
+                      aria-label="Geser Kiri"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setManualOffsetY((prev) => prev + 4)}
+                      className="h-7 w-7 rounded-lg bg-white border border-[#dce4ee] hover:bg-[#FAF7F0] flex items-center justify-center cursor-pointer"
+                      aria-label="Geser Atas"
+                    >
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setManualOffsetY((prev) => prev - 4)}
+                      className="h-7 w-7 rounded-lg bg-white border border-[#dce4ee] hover:bg-[#FAF7F0] flex items-center justify-center cursor-pointer"
+                      aria-label="Geser Bawah"
+                    >
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setManualOffsetX((prev) => prev + 4)}
+                      className="h-7 w-7 rounded-lg bg-white border border-[#dce4ee] hover:bg-[#FAF7F0] flex items-center justify-center cursor-pointer"
+                      aria-label="Geser Kanan"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setManualRotation((prev) => prev - 0.03)}
+                      className="h-7 w-7 rounded-lg bg-white border border-[#dce4ee] hover:bg-[#FAF7F0] flex items-center justify-center cursor-pointer"
+                      aria-label="Putar Kiri"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setManualRotation((prev) => prev + 0.03)}
+                      className="h-7 w-7 rounded-lg bg-white border border-[#dce4ee] hover:bg-[#FAF7F0] flex items-center justify-center cursor-pointer"
+                      aria-label="Putar Kanan"
+                    >
+                      <RotateCw className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBeautyMode((prev) => !prev)}
+                      className={`h-7 px-2.5 rounded-lg border text-[11px] font-semibold cursor-pointer ${
+                        beautyMode
+                          ? "bg-[#1769ff] text-white border-[#1769ff]"
+                          : "bg-white text-[#0b1b35] border-[#dce4ee]"
+                      }`}
+                    >
+                      Soft Skin
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Bottom Action Bar: 3 Circular Controls Matching Reference */}
+              <div className="bg-white border-t border-[#dce4ee] px-4 py-3.5 sm:py-4 flex items-center justify-center gap-8 sm:gap-14">
+                <button
+                  type="button"
+                  onClick={
+                    tryOnMode === "camera"
+                      ? handleToggleCamera
+                      : () => fileInputRef.current?.click()
+                  }
+                  className="flex flex-col items-center gap-1.5 group cursor-pointer active:scale-95 transition-transform"
+                >
+                  <span className="h-11 w-11 rounded-full bg-[#F4F6F3] border border-[#dce4ee] text-[#0b1b35] group-hover:border-[#1769ff] group-hover:text-[#1769ff] flex items-center justify-center transition-colors">
+                    {tryOnMode === "camera" ? (
+                      <RefreshCw className="w-4.5 h-4.5" />
+                    ) : (
+                      <Upload className="w-4.5 h-4.5" />
+                    )}
+                  </span>
+                  <span className="text-[11px] sm:text-xs font-medium text-[#0b1b35]">
+                    {tryOnMode === "camera" ? "Ganti Kamera" : "Ganti Foto"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleCapture}
+                  className="flex flex-col items-center gap-1.5 group cursor-pointer active:scale-95 transition-transform"
+                >
+                  <span className="h-12 w-12 rounded-full bg-[#1769ff] hover:bg-[#0B3B2A] text-white shadow-md flex items-center justify-center transition-colors">
+                    <Camera className="w-5 h-5" />
+                  </span>
+                  <span className="text-[11px] sm:text-xs font-bold text-[#1769ff]">
+                    Ambil Foto
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleResetFitting}
+                  className="flex flex-col items-center gap-1.5 group cursor-pointer active:scale-95 transition-transform"
+                >
+                  <span className="h-11 w-11 rounded-full bg-[#F4F6F3] border border-[#dce4ee] text-[#0b1b35] group-hover:border-[#1769ff] group-hover:text-[#1769ff] flex items-center justify-center transition-colors">
+                    <RotateCcw className="w-4.5 h-4.5" />
+                  </span>
+                  <span className="text-[11px] sm:text-xs font-medium text-[#0b1b35]">
+                    Reset
+                  </span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* ── RIGHT: REKOMENDASI + 2-COL FRAME GRID (CLEAN REFERENCE LAYOUT) ─ */}
+          <section className="lg:col-span-5 flex flex-col gap-4 min-w-0">
+            {/* Card 1: Rekomendasi untukmu */}
+            <div className="rounded-2xl bg-[#F2F7F3] border border-[#DCE8DF] p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm sm:text-base font-bold text-[#1769ff]">
+                    Rekomendasi untukmu
+                  </h2>
+                  {activeFaceShape && (
+                    <p className="text-[11px] text-[#68756D]">
+                      Wajah terdeteksi: <span className="font-semibold text-[#1769ff]">{activeFaceShape}</span>
+                    </p>
+                  )}
+                </div>
+
+                <select
+                  value={manualFaceShape || (detectedFaceShape ? "auto" : "Diamond")}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === "auto") {
+                      setManualFaceShape(null);
+                      showToast("Deteksi bentuk wajah AI otomatis");
+                    } else if (val) {
+                      setManualFaceShape(val as FaceShape);
+                      showToast(`Bentuk wajah: ${val}`);
+                    }
+                  }}
+                  className="text-[11px] font-semibold text-[#1769ff] bg-white border border-[#DCE8DF] rounded-lg px-2.5 py-1 cursor-pointer focus:outline-hidden"
+                  aria-label="Pilih Bentuk Wajah"
+                >
+                  <option value="auto">
+                    {detectedFaceShape ? `Auto AI (${detectedFaceShape})` : "Auto AI"}
+                  </option>
+                  <option value="Diamond">Diamond</option>
+                  <option value="Oval">Oval</option>
+                  <option value="Round">Round</option>
+                  <option value="Square">Square</option>
+                  <option value="Heart">Heart</option>
+                  <option value="Oblong">Oblong</option>
+                </select>
+              </div>
+
+              <div className="space-y-2">
+                {topRecommendedFrames.map((g) => {
+                  const isSelected = activeGlasses.id === g.id;
+                  const globalIndex = tryOnManifest.findIndex((m) => m.id === g.id);
+                  return (
+                    <button
+                      key={`rec-${g.id}`}
+                      type="button"
+                      onClick={() => handleSelectGlasses(globalIndex)}
+                      className={`w-full rounded-xl bg-white p-2.5 border text-left flex items-center gap-3 transition-all cursor-pointer ${
+                        isSelected
+                          ? "border-[#1769ff] ring-1 ring-[#1769ff] shadow-2xs"
+                          : "border-[#dce4ee] hover:border-[#1769ff]/50"
+                      }`}
+                    >
+                      <div className="relative h-10 w-16 shrink-0 bg-[#f7f9fc] rounded-lg flex items-center justify-center p-1">
+                        {g.file && (
+                          <Image
+                            src={`/glasses/${g.file}?v=5`}
+                            alt={g.name}
+                            fill
+                            sizes="64px"
+                            className="object-contain"
+                          />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-bold text-[#0b1b35] truncate">
+                          {g.name}
+                        </p>
+                        <p className="text-[11px] text-[#68756D] truncate">
+                          {g.style} {g.material ? `• ${g.material}` : ""}
+                        </p>
+                      </div>
+                      <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#E7F4EC] px-2.5 py-1 text-[11px] font-bold text-[#1769ff]">
+                        <Check className="w-3 h-3" />
+                        Cocok
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Card 2: Pilih frame (2-Column Grid) */}
+            <div className="rounded-2xl bg-white border border-[#dce4ee] p-4 space-y-3 shadow-2xs">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm sm:text-base font-bold text-[#1769ff]">
+                  Pilih frame
+                </h2>
+                <Link
+                  href="/katalog"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0b1b35] hover:text-[#1769ff] transition-colors"
+                >
+                  <span>Lihat semua</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              {/* Compact Category Pills */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+                {categories.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all cursor-pointer ${
+                      selectedCategory === cat.id
+                        ? "bg-[#1769ff] text-white"
+                        : "bg-[#F7F8F5] text-[#68756D] hover:text-[#0b1b35]"
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* 2-Column Frame Selection Grid */}
+              <div className="grid grid-cols-2 gap-2.5 max-h-[380px] overflow-y-auto pr-0.5 admin-scrollbar">
+                {filteredGlasses.map((g) => {
+                  const isSelected = activeGlasses.id === g.id;
+                  const globalIndex = tryOnManifest.findIndex((m) => m.id === g.id);
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      data-frame-id={g.id}
+                      onClick={() => handleSelectGlasses(globalIndex)}
+                      className={`relative rounded-xl border p-3 text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
+                        isSelected
+                          ? "border-[#1769ff] ring-1 ring-[#1769ff] bg-[#F7FAF8] shadow-2xs"
+                          : "border-[#dce4ee] bg-white hover:border-[#1769ff]/40 hover:bg-[#f7f9fc]"
+                      }`}
+                    >
+                      {isSelected && (
+                        <span className="absolute top-2 right-2 h-5 w-5 rounded-full bg-[#1769ff] text-white flex items-center justify-center shadow-2xs">
+                          <Check className="w-3 h-3 stroke-[3]" />
+                        </span>
+                      )}
+
+                      <div className="relative h-14 w-full flex items-center justify-center my-1">
+                        {g.file ? (
+                          <Image
+                            src={`/glasses/${g.file}?v=5`}
+                            alt={g.name}
+                            fill
+                            sizes="(max-width: 640px) 140px, 180px"
+                            className="object-contain"
+                          />
+                        ) : (
+                          <span className="text-xs font-medium text-[#68756D]">Polos</span>
+                        )}
+                      </div>
+
+                      <h3 className="text-xs font-bold text-[#0b1b35] truncate w-full mt-1">
+                        {g.name}
+                      </h3>
+                      <p className="text-[11px] text-[#68756D] truncate w-full">
+                        {g.style || "Frame"}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Active Frame Actions: WhatsApp Branch + Compare + Detail */}
+            <div className="rounded-2xl bg-white border border-[#dce4ee] p-3.5 space-y-2.5 shadow-2xs">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="min-w-0">
+                  <span className="text-[11px] text-[#68756D] block">Frame aktif:</span>
+                  <span className="font-bold text-[#0b1b35] truncate block">
+                    {activeGlasses.name}
+                  </span>
+                </div>
+                <select
+                  value={selectedBranchId}
+                  onChange={(e) => setSelectedBranchId(e.target.value)}
+                  className="bg-[#F7F8F5] border border-[#dce4ee] rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[#1769ff] cursor-pointer shrink-0"
+                  aria-label="Pilih Cabang Lunar Eyewear"
+                >
+                  {BRANCHES.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      Cabang {b.city}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={handleOpenWhatsApp}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1769ff] hover:bg-[#0B3B2A] text-white text-xs font-semibold py-2.5 px-3 transition-all shadow-xs active:scale-95"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>Tanya Stok ({selectedBranch.city})</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setIsComparing(true)}
+                  className="inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-xl border border-[#dce4ee] bg-white hover:bg-[#F7F8F5] text-[#0b1b35] text-xs font-semibold transition-all cursor-pointer"
+                  title="Bandingkan dengan frame lain"
+                >
+                  <Scale className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Bandingkan</span>
+                </button>
+                <Link
+                  href={`/katalog?frame=${encodeURIComponent(activeGlasses.id)}`}
+                  className="inline-flex items-center justify-center px-2.5 py-2.5 rounded-xl border border-[#dce4ee] bg-white hover:bg-[#F7F8F5] text-[#0b1b35] transition-all"
+                  title="Lihat Detail di Katalog"
+                >
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </div>
+          </section>
+        </div>
+        }
+      </main>
+
+      {/* ══ CAPTURED PHOTO PREVIEW MODAL ══════════════════════════════════ */}
+      {capturedPhoto && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="relative w-full max-w-md bg-white rounded-2xl overflow-hidden shadow-2xl border border-[#dce4ee] flex flex-col max-h-[90vh]">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#dce4ee]">
+              <div>
+                <p className="text-[10px] font-medium text-[#1769ff] uppercase tracking-wider">Hasil Virtual Try-On</p>
+                <h3 className="text-sm font-semibold text-[#0b1b35]">{activeGlasses.name}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCapturedPhoto(null)}
+                className="h-7 w-7 rounded-lg bg-[#F7F8F5] hover:bg-[#dce4ee] text-[#68756D] flex items-center justify-center transition-colors"
+                aria-label="Tutup Modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Image Preview */}
+            <div className="relative flex-1 bg-[#0b1b35] overflow-hidden flex items-center justify-center p-2 min-h-[300px]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={capturedPhoto}
+                alt="Hasil Virtual Try-On"
+                className="max-h-[50vh] w-auto rounded-xl object-contain shadow-lg"
+              />
+              <div className="absolute bottom-3 left-3 bg-[#0b1b35]/80 backdrop-blur-md px-2.5 py-1 rounded-md text-[11px] font-medium text-white/90 border border-white/10">
+                Frame: {activeGlasses.name}
+              </div>
+            </div>
+
+            {/* Modal Actions */}
+            <div className="p-3.5 bg-[#f7f9fc] border-t border-[#dce4ee] flex flex-col gap-2">
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadPhoto}
+                  className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-[#1769ff] hover:bg-[#0B3B2A] text-white py-2.5 text-xs font-medium shadow-xs transition-all active:scale-95"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Simpan Foto (HD)</span>
+                </button>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={handleOpenWhatsApp}
+                  className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-[#16835B] hover:bg-[#126b4a] text-white py-2.5 text-xs font-medium shadow-xs transition-all active:scale-95"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>Tanya Stok WA</span>
+                </a>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setCapturedPhoto(null)}
+                className="w-full py-1.5 text-xs font-medium text-[#68756D] hover:text-[#0b1b35] text-center transition-colors flex items-center justify-center gap-1"
+              >
+                <ArrowLeft className="w-3 h-3" />
+                <span>Coba Frame Lain</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* ══ COMPARE 2 FRAMES MODAL (A vs B) ════════════════════════════════ */}
+      {isComparing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="relative w-full max-w-2xl bg-white rounded-3xl overflow-hidden shadow-2xl border border-[#dce4ee] flex flex-col max-h-[92vh]">
+            {/* Header */}
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#dce4ee] bg-[#FAF8F5]">
+              <div className="flex items-center gap-2">
+                <div className="h-7 w-7 rounded-lg bg-[#1769ff] text-white flex items-center justify-center">
+                  <Scale className="w-3.5 h-3.5" />
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-[#0b1b35]">
+                    Bandingkan 2 Frame Kacamata
+                  </h3>
+                  <p className="text-[11px] text-[#68756D]">
+                    Perbandingan visual, bentuk, spesifikasi, dan skor kecocokan wajah
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsComparing(false)}
+                className="h-8 w-8 rounded-xl bg-white hover:bg-[#dce4ee] text-[#68756D] flex items-center justify-center transition-colors border border-[#dce4ee]"
+                aria-label="Tutup Perbandingan"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Comparison Body: Grid 2 Columns */}
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-6 items-start">
+                {/* Column A: Active Frame */}
+                <div className="flex flex-col gap-3 p-3.5 sm:p-4 rounded-2xl bg-[#1769ff]/5 border-2 border-[#1769ff]/30">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-[#1769ff] bg-white px-2 py-0.5 rounded-md border border-[#1769ff]/20">
+                      Frame A (Aktif)
+                    </span>
+                    {activeMatch && (
+                      <span className="text-[11px] font-bold text-[#16835B]">
+                        {activeMatch.score}% Cocok
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="relative aspect-[4/3] w-full rounded-xl bg-white border border-[#dce4ee] p-2 flex items-center justify-center overflow-hidden">
+                    {activeGlasses.file ? (
+                      <Image
+                        src={`/glasses/${activeGlasses.file}?v=5`}
+                        alt={activeGlasses.name}
+                        fill
+                        className="object-contain p-2"
+                      />
+                    ) : (
+                      <span className="text-xs text-slate-400">Polos</span>
+                    )}
+                  </div>
+
+                  <div>
+                    <h4 className="text-xs sm:text-sm font-bold text-[#0b1b35] leading-tight">
+                      {activeGlasses.name}
+                    </h4>
+                    <p className="text-[11px] text-[#68756D] mt-0.5">
+                      Gaya: <strong className="text-[#0b1b35]">{activeGlasses.style || "-"}</strong>
+                    </p>
+                    <p className="text-[11px] text-[#68756D]">
+                      Material: <strong className="text-[#0b1b35]">{activeGlasses.material || "High-Grade Polymer"}</strong>
+                    </p>
+                  </div>
+
+                  {/* Compatibility Details */}
+                  {activeMatch && (
+                    <div className="rounded-xl bg-white p-2.5 border border-[#dce4ee] space-y-1 text-[10.5px]">
+                      <p className="font-semibold text-[#1769ff]">Alasan Kecocokan:</p>
+                      <p className="text-[#68756D] leading-relaxed">
+                        {activeMatch.reasons[0] || "Proporsional untuk bentuk wajah Anda."}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Column B: Comparison Target Frame */}
+                <div className="flex flex-col gap-3 p-3.5 sm:p-4 rounded-2xl bg-[#F7F8F5] border border-[#dce4ee]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 bg-white px-2 py-0.5 rounded-md border border-[#dce4ee]">
+                      Frame B
+                    </span>
+                    {compareMatch && (
+                      <span className="text-[11px] font-bold text-[#16835B]">
+                        {compareMatch.score}% Cocok
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Target Selector Dropdown */}
+                  <select
+                    value={compareTargetIndex}
+                    onChange={(e) => setCompareTargetIndex(Number(e.target.value))}
+                    className="w-full bg-white border border-[#dce4ee] rounded-lg px-2 py-1 text-xs font-semibold text-[#0b1b35] focus:outline-hidden"
+                    aria-label="Pilih Frame Pembanding"
+                  >
+                    {tryOnManifest.map((g, idx) => (
+                      <option key={g.id} value={idx}>
+                        {g.name} ({g.style || "Frame"})
+                      </option>
+                    ))}
+                  </select>
+
+                  <div className="relative aspect-[4/3] w-full rounded-xl bg-white border border-[#dce4ee] p-2 flex items-center justify-center overflow-hidden">
+                    {compareTargetGlasses.file ? (
+                      <Image
+                        src={`/glasses/${compareTargetGlasses.file}?v=5`}
+                        alt={compareTargetGlasses.name}
+                        fill
+                        className="object-contain p-2"
+                      />
+                    ) : (
+                      <span className="text-xs text-slate-400">Polos</span>
+                    )}
+                  </div>
+
+                  <div>
+                    <h4 className="text-xs sm:text-sm font-bold text-[#0b1b35] leading-tight">
+                      {compareTargetGlasses.name}
+                    </h4>
+                    <p className="text-[11px] text-[#68756D] mt-0.5">
+                      Gaya: <strong className="text-[#0b1b35]">{compareTargetGlasses.style || "-"}</strong>
+                    </p>
+                    <p className="text-[11px] text-[#68756D]">
+                      Material: <strong className="text-[#0b1b35]">{compareTargetGlasses.material || "High-Grade Polymer"}</strong>
+                    </p>
+                  </div>
+
+                  {/* Compatibility Details */}
+                  {compareMatch && (
+                    <div className="rounded-xl bg-white p-2.5 border border-[#dce4ee] space-y-1 text-[10.5px]">
+                      <p className="font-semibold text-[#1769ff]">Alasan Kecocokan:</p>
+                      <p className="text-[#68756D] leading-relaxed">
+                        {compareMatch.reasons[0] || "Proporsional untuk bentuk wajah Anda."}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Action to switch to Frame B */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedIndex(compareTargetIndex);
+                      setIsComparing(false);
+                      showToast(`Sekarang mencoba ${compareTargetGlasses.name}`);
+                    }}
+                    className="w-full mt-auto py-2 px-3 rounded-xl bg-[#1769ff] hover:bg-[#0B3B2A] text-white text-xs font-semibold shadow-xs transition-all active:scale-95 text-center cursor-pointer"
+                  >
+                    Coba Frame B Ini Sekarang
+                  </button>
+                </div>
+              </div>
+
+              {/* Verified Dimension Table */}
+              <div className="rounded-2xl border border-[#dce4ee] bg-white p-4 space-y-3">
+                <h5 className="text-xs font-bold text-[#0b1b35] uppercase tracking-wider">
+                  Perbandingan Dimensi & Spesifikasi Fisik
+                </h5>
+                <div className="grid grid-cols-3 gap-2 text-xs border-b border-[#dce4ee] pb-2 font-semibold text-slate-500">
+                  <span>Parameter</span>
+                  <span className="text-[#1769ff]">{activeGlasses.name}</span>
+                  <span className="text-slate-700">{compareTargetGlasses.name}</span>
+                </div>
+                <div className="space-y-2 text-xs">
+                  <div className="grid grid-cols-3 gap-2 text-slate-600">
+                    <span className="font-medium text-slate-800">Bentuk Frame</span>
+                    <span>{activeGlasses.style || "Standar"}</span>
+                    <span>{compareTargetGlasses.style || "Standar"}</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-slate-600">
+                    <span className="font-medium text-slate-800">Lebar Fit Rasio</span>
+                    <span>{activeGlasses.fitWidthRatio?.toFixed(2) || "1.48"}x IPD</span>
+                    <span>{compareTargetGlasses.fitWidthRatio?.toFixed(2) || "1.48"}x IPD</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-slate-600">
+                    <span className="font-medium text-slate-800">Bentuk Wajah Ideal</span>
+                    <span className="text-[11px]">{activeGlasses.recommendedFor?.slice(0, 3).join(", ") || "Semua"}</span>
+                    <span className="text-[11px]">{compareTargetGlasses.recommendedFor?.slice(0, 3).join(", ") || "Semua"}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="p-3.5 bg-[#FAF8F5] border-t border-[#dce4ee] flex justify-end">
+              <button
+                type="button"
+                onClick={() => setIsComparing(false)}
+                className="px-5 py-2 rounded-xl bg-white border border-[#dce4ee] text-xs font-semibold text-[#0b1b35] hover:bg-[#F7F8F5] transition-colors"
+              >
+                Selesai
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

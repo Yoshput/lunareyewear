@@ -1,0 +1,85 @@
+{
+  "headline": "Lihat lebih jernih.\nTampil lebih berkarakter.",
+  "slogan": "Optik Modern & Terjangkau · Melayani Seluruh Indonesia & Mancanegara",
+  "words": [
+    "LUNAR EYEWEAR",
+    "LIHAT LEBIH JERNIH",
+    "STYLE TANPA BATAS",
+    "SE-INDONESIA & DUNIA",
+    "RINGAN & MODERN"
+  ],
+  "tryOn": true,
+  "photobooth": true,
+  "frames": [
+    {
+      "id": "none",
+      "name": "Tanpa Kacamata",
+      "file": "",
+      "fitWidthRatio": 0,
+      "enabled": true
+    },
+    {
+      "id": "cateye-pastel",
+      "name": "Cateye Pastel",
+      "file": "cateye-pastel.webp",
+      "fitWidthRatio": 1.5,
+      "enabled": true
+    },
+    {
+      "id": "cateye-lebar-real",
+      "name": "Cat-Eye Lebar Real",
+      "file": "cateye-lebar-real.png",
+      "fitWidthRatio": 1.48,
+      "enabled": true
+    },
+    {
+      "id": "hexagonal-rose-gold",
+      "name": "Hexagonal Rose Gold",
+      "file": "hexagonal-rose-gold.png",
+      "fitWidthRatio": 1.5,
+      "enabled": true
+    },
+    {
+      "id": "clubmaster-real",
+      "name": "Kotak Clubmaster Real",
+      "file": "clubmaster-real.png",
+      "fitWidthRatio": 1.5,
+      "enabled": true
+    },
+    {
+      "id": "square-plastik-real",
+      "name": "Kotak Plastik Hitam Real",
+      "file": "square-real.png",
+      "fitWidthRatio": 1.48,
+      "enabled": true
+    },
+    {
+      "id": "oval-kecil-real",
+      "name": "Oval Kecil Real",
+      "file": "oval-kecil-real.png",
+      "fitWidthRatio": 1.48,
+      "enabled": true
+    },
+    {
+      "id": "semi-kotak-real",
+      "name": "Semi Kotak Plastik Real",
+      "file": "semi-kotak-real.png",
+      "fitWidthRatio": 1.48,
+      "enabled": true
+    },
+    {
+      "id": "sunglasses-real",
+      "name": "Sun Glasses Hitam Real",
+      "file": "sunglasses-real.png",
+      "fitWidthRatio": 1.44,
+      "enabled": true
+    },
+    {
+      "id": "aviator-real",
+      "name": "Sunglasses Aviator Real",
+      "file": "aviator-real.png",
+      "fitWidthRatio": 1.4,
+      "enabled": true
+    }
+  ]
+}

@@ -1,0 +1,169 @@
+.horizon .site-header {
+  background: #f7faff;
+  border: 0;
+  margin: 0;
+  padding: 0 5.2%;
+}
+.horizon-hero {
+  position: relative;
+  min-height: 750px;
+  background: radial-gradient(
+    ellipse at 50% 75%,
+    #d7e5fc 0%,
+    #edf3fc 40%,
+    #f7faff 75%
+  );
+  text-align: center;
+  overflow: hidden;
+  padding: 55px 6% 35px;
+}
+.horizon-copy {
+  position: relative;
+  z-index: 2;
+}
+.horizon-copy > .eyebrow {
+  color: #627c96;
+}
+.horizon-copy h1 {
+  font-size: 90px;
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -5px;
+  margin: 22px 0;
+}
+.horizon-copy h1 span {
+  color: #1769ff;
+}
+.horizon-copy > p:not(.eyebrow) {
+  font-size: 12px;
+  color: #71818c;
+}
+.horizon-copy .hero-links {
+  justify-content: center;
+  margin-top: 22px;
+}
+.horizon-product {
+  position: relative;
+  height: 330px;
+  max-width: 900px;
+  margin: auto;
+}
+.horizon-product::after {
+  content: "";
+  position: absolute;
+  width: 110%;
+  height: 65px;
+  background: #adc7db;
+  filter: blur(35px);
+  border-radius: 50%;
+  left: -5%;
+  bottom: 15px;
+  opacity: 0.35;
+}
+.horizon-product img {
+  position: relative;
+  z-index: 1;
+  transform: rotate(-7deg);
+  filter: drop-shadow(0 25px 25px #425b731c);
+}
+.horizon-coordinate {
+  position: absolute;
+  bottom: 35px;
+  left: 6%;
+  font-size: 8px;
+  letter-spacing: 1.6px;
+  text-align: left;
+  line-height: 2;
+  color: #688097;
+}
+.horizon-scroll {
+  position: absolute;
+  bottom: 30px;
+  right: 6%;
+  height: 45px;
+  width: 45px;
+  border: 1px solid #a4b9c9;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.horizon .collection-grid {
+  gap: 45px;
+}
+.horizon .collection-tile {
+  background: #ecf2f7;
+  min-height: 420px;
+  border-radius: 180px 180px 0 0;
+  padding: 35px;
+}
+.horizon .collection-tile > img {
+  top: 20%;
+  height: 50%;
+}
+.horizon .care {
+  background: #edf3f8;
+}
+.horizon .story {
+  background: #f6f9fc;
+}
+.horizon .story-art {
+  background: #dce6f6;
+}
+.horizon .booking-banner {
+  background: #0b1b35;
+}
+.horizon .product-photo {
+  background: #f0f5f8;
+}
+.horizon .site-footer {
+  background: #edf3f7;
+}
+@supports (animation-timeline: view()) {
+  .horizon .horizon-product {
+    animation: horizon-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 40%;
+  }
+  @keyframes horizon-reveal {
+    from {
+      transform: translateY(30px);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+}
+@container (max-width:700px) {
+  .horizon-hero {
+    min-height: 670px;
+    padding: 45px 6% 70px;
+  }
+  .horizon-copy h1 {
+    font-size: 65px;
+    letter-spacing: -3px;
+  }
+  .horizon-copy > .eyebrow {
+    font-size: 8px;
+  }
+  .horizon-copy .hero-links {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .horizon-product {
+    height: 240px;
+    width: 110%;
+    margin: 0 -5%;
+  }
+  .horizon-coordinate {
+    bottom: 25px;
+  }
+  .horizon-scroll {
+    bottom: 25px;
+  }
+  .horizon .collection-grid {
+    gap: 25px;
+  }
+  .horizon .collection-tile {
+    min-height: 350px;
+  }
+}

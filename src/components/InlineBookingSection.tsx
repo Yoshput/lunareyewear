@@ -1,0 +1,239 @@
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { ArrowUpRight, Check, Calendar, Clock } from "lucide-react";
+import { useLanguage } from "../i18n/context";
+import { whatsappUrl } from "../business";
+import { WhatsAppIcon } from "./BrandIcons";
+
+export default function InlineBookingSection() {
+  const { tr, language } = useLanguage();
+  const isLab = location.pathname === "/design-lab";
+  const [done, setDone] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [summary, setSummary] = useState({
+    name: "",
+    phone: "",
+    date: "",
+    time: "10:00",
+    notes: "",
+    queueCode: "",
+  });
+
+  const today = new Date();
+  const minDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const d = new FormData(e.currentTarget);
+    const name = String(d.get("name") || "").trim();
+    const phone = String(d.get("phone") || "").trim();
+    const date = String(d.get("date") || "");
+    const time = String(d.get("time") || "");
+    const notes = String(d.get("notes") || "").trim();
+
+    if (isLab) {
+      setSummary({ name, phone, date, time, notes, queueCode: "" });
+      setDone(true);
+      return;
+    }
+
+    setSubmitting(true);
+    setErrorMsg("");
+    try {
+      const res = await fetch("/api/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "antrian_booking",
+          branch: "tegal",
+          city: "Tegal",
+          customerName: name,
+          customerPhone: phone,
+          bookingDate: date,
+          bookingTime: time,
+          notes: notes || undefined,
+          source: "website",
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok) {
+        throw new Error(
+          json.error ||
+            (language === "id"
+              ? "Gagal mengirim antrian. Silakan coba lagi."
+              : "Failed to submit queue booking. Please try again."),
+        );
+      }
+      setSummary({
+        name,
+        phone,
+        date,
+        time,
+        notes,
+        queueCode: String(json.queueCode || ""),
+      });
+      setDone(true);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : language === "id"
+            ? "Terjadi kendala jaringan. Silakan coba lagi."
+            : "Network error. Please try again.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const waConfirmText =
+    language === "id"
+      ? `Halo Lunar Eyewear, saya ${summary.name} sudah mendaftar antrian cek mata${summary.queueCode ? ` dengan kode ${summary.queueCode}` : ""} untuk tanggal ${summary.date} jam ${summary.time} WIB.`
+      : `Hello Lunar Eyewear, I am ${summary.name} and I booked an eye check queue${summary.queueCode ? ` (${summary.queueCode})` : ""} for ${summary.date} at ${summary.time} WIB.`;
+
+  return (
+    <section id="booking" className="inline-booking section">
+      <div className="inline-booking-grid">
+        <div className="inline-booking-copy">
+          <h2>
+            {language === "id"
+              ? "Jadwalkan cek mata tanpa antre lama."
+              : "Schedule your eye check without the wait."}
+          </h2>
+          <p>
+            {language === "id"
+              ? "Isi formulir singkat di samping. Data otomatis tercatat di sistem Admin CMS Lunar sehingga tim kami langsung menyiapkan sesi pemeriksaan matamu."
+              : "Complete this short form. Your queue entry syncs directly to the Lunar Admin CMS so our optical team can prepare for your visit."}
+          </p>
+          <div className="inline-booking-perks">
+            <div>
+              <Calendar size={16} />
+              <span>Pemeriksaan refraksi komputerisasi</span>
+            </div>
+            <div>
+              <Clock size={16} />
+              <span>Tersedia juga layanan Home Service</span>
+            </div>
+          </div>
+          <a href="/home-service" className="button stroke-cta inline-hs-btn">
+            <span>Butuh cek mata di rumah? Home Service</span>
+            <ArrowUpRight size={16} />
+          </a>
+        </div>
+
+        <div className="inline-booking-card">
+          {done ? (
+            <div className="booking-success">
+              <span className="success-icon">
+                <Check />
+              </span>
+              <h3>
+                {tr("Terima kasih, ")}
+                {summary.name}.
+              </h3>
+              {!isLab && summary.queueCode && (
+                <div className="queue-ticket-badge">
+                  <span>{language === "id" ? "KODE ANTRIAN" : "QUEUE CODE"}</span>
+                  <strong>{summary.queueCode}</strong>
+                </div>
+              )}
+              <p role="status">
+                Jadwal kunjungan:{" "}
+                {summary.date
+                  ? new Date(summary.date + "T12:00:00").toLocaleDateString("id-ID", {
+                      dateStyle: "long",
+                    })
+                  : "-"}{" "}
+                · {summary.time} WIB
+              </p>
+              <a
+                className="button whatsapp-button"
+                href={whatsappUrl(waConfirmText)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <WhatsAppIcon size={18} />
+                <span>Konfirmasi via WhatsApp CS</span>
+                <ArrowUpRight size={17} />
+              </a>
+              <button
+                type="button"
+                className="button stroke-cta"
+                onClick={() => setDone(false)}
+              >
+                Daftar antrian baru
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="booking-form inline-booking-form">
+              {errorMsg && (
+                <div className="booking-error-inline" role="alert">
+                  {errorMsg}
+                </div>
+              )}
+              <div className="inline-field-row">
+                <label>
+                  <span>Nama lengkap *</span>
+                  <input
+                    name="name"
+                    required
+                    placeholder="Contoh: Nadia Putri"
+                    autoComplete="name"
+                  />
+                </label>
+                <label>
+                  <span>Nomor WhatsApp *</span>
+                  <input
+                    name="phone"
+                    type="tel"
+                    required
+                    placeholder="0812xxxxxxxx"
+                    autoComplete="tel"
+                  />
+                </label>
+              </div>
+              <div className="inline-field-row">
+                <label>
+                  <span>Tanggal kunjungan *</span>
+                  <input name="date" type="date" required min={minDate} defaultValue={minDate} />
+                </label>
+                <label>
+                  <span>Jam pilihan *</span>
+                  <select name="time" defaultValue="10:00" required>
+                    {["09:30", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00", "19:00", "20:00"].map(
+                      (slot) => (
+                        <option key={slot} value={slot}>
+                          {slot} WIB
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </label>
+              </div>
+              <label>
+                <span>Catatan / keluhan mata (opsional)</span>
+                <input
+                  name="notes"
+                  placeholder="Contoh: cek minus baru, silinder, atau tanya paket lensa"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="button hero-book-cta inline-submit-btn"
+              >
+                <span>
+                  {submitting
+                    ? "Menyimpan antrian..."
+                    : "Daftar Antrian Cek Mata"}
+                </span>
+                <ArrowUpRight size={17} />
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
