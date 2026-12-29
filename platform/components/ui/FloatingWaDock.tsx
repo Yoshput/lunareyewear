@@ -5,7 +5,7 @@ import { MessageCircle } from "lucide-react";
 
 export default function FloatingWaDock() {
   const pathname = usePathname();
-  if (pathname?.startsWith("/admin")) return null;
+  if (pathname?.startsWith("/admin") || pathname === "/try-on") return null;
 
   const text = encodeURIComponent(
     "Halo Lunar Eyewear, saya ingin berkonsultasi tentang kacamata / cek mata.",

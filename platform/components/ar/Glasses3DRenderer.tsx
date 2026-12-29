@@ -248,9 +248,13 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
       }
 
       if (model3DSrc && (model3DSrc.endsWith(".glb") || model3DSrc.endsWith(".gltf"))) {
+        onModelStatus?.("loading");
         const loader = new GLTFLoader();
         loader.setMeshoptDecoder(MeshoptDecoder);
+        const isForgeCatEye = model3DSrc.includes("cateye-pastel-v2");
+        const isForgeAviator = model3DSrc.includes("aviator-silver-v8");
         loader.load(model3DSrc, (gltf) => {
+          if (disposed) return;
           const rawModel = gltf.scene;
           const box1 = new THREE.Box3().setFromObject(rawModel);
           const cen1 = new THREE.Vector3(); box1.getCenter(cen1);
@@ -297,6 +301,45 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
               const isNosePad = matName.includes("material_0") ||
                 meshName === "object_21" || matName.includes("pad");
 
+              if (isForgeCatEye || isForgeAviator) {
+                const phys = mat as THREE.MeshPhysicalMaterial;
+                if ("transmission" in phys) phys.transmission = 0;
+                if (isLens) {
+                  phys.transparent = true;
+                  phys.opacity = isForgeAviator ? 0.36 : 0.16;
+                  if (isForgeCatEye) phys.color.set("#e6f0ff");
+                  phys.roughness = 0.03;
+                  phys.metalness = isForgeAviator ? 0.18 : 0.12;
+                  phys.clearcoat = 1.0;
+                  phys.clearcoatRoughness = 0.02;
+                  phys.envMapIntensity = 1.8;
+                  phys.depthWrite = false;
+                } else if (isNosePad || matName.includes("ear sleeve")) {
+                  phys.transparent = true;
+                  phys.opacity = isNosePad ? 0.56 : 0.68;
+                  phys.roughness = 0.16;
+                  phys.clearcoat = 0.75;
+                  phys.envMapIntensity = 1.25;
+                  phys.clippingPlanes = templeClip;
+                } else if (isForgeAviator) {
+                  phys.metalness = 0.92;
+                  phys.roughness = 0.15;
+                  phys.clearcoat = 0.6;
+                  phys.envMapIntensity = 1.65;
+                  phys.clippingPlanes = templeClip;
+                } else {
+                  phys.transparent = true;
+                  phys.opacity = 0.9;
+                  phys.roughness = 0.08;
+                  phys.clearcoat = 1.0;
+                  phys.clearcoatRoughness = 0.05;
+                  phys.envMapIntensity = 1.5;
+                  phys.clippingPlanes = templeClip;
+                }
+                phys.needsUpdate = true;
+                return;
+              }
+
               if (isLens) {
                 std.transparent = true; std.opacity = isTinted ? 0.70 : 0.12;
                 std.roughness = 0.05; std.metalness = 0.05; std.depthWrite = false;
@@ -334,8 +377,10 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
             scene.add(clone);
             modelsRef.current[idx] = clone;
           });
+          onModelStatus?.("ready");
         }, undefined, (err: unknown) => {
           console.info("GLB load failed:", (err as any)?.message ?? err);
+          if (!disposed) onModelStatus?.("error");
         });
       }
 
