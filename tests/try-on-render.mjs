@@ -6,8 +6,9 @@ import { mkdir, writeFile, readFile } from "node:fs/promises";
 import path from "node:path";
 import assert from "node:assert/strict";
 
-const root = path.resolve("platform");
-const out = path.resolve("test-results/try-on");
+const isy = !!process.env.ISY_ROOT;
+const root = path.resolve(process.env.ISY_ROOT || "platform");
+const out = path.resolve(isy ? "test-results/try-on-isy" : "test-results/try-on");
 await mkdir(out, { recursive: true });
 const names = ["aviator-silver", "cateye-pastel", "sunglasses-real", "aviator-frame", "sunglasses-square-metal"];
 const ratios = [1.55, 1.52, 1.56, 1.53, 1.55];
@@ -18,7 +19,9 @@ const bundle = await build({
       import React from "react";
       import {createRoot} from "react-dom/client";
       import * as THREE from "three";
-      import Renderer from "./components/ar/Glasses3DRenderer";
+      import Renderer from "./components/ar/${isy ? 'TryOnRenderer' : 'Glasses3DRenderer'}";
+      import {PREMIUM_FRAMES} from "./lib/premiumCollection";
+      window.premium = PREMIUM_FRAMES.map(f=>["valutton:"+f.valuttonId,1.5*f.dimensions.frameWidth/140]);
       const host = createRoot(document.querySelector("main"));
       const handle = React.createRef();
       THREE.Scene.prototype.onBeforeRender = function (renderer, scene, camera) {
@@ -52,6 +55,9 @@ try {
   await page.route("**/*", async route => {
     const { pathname } = new URL(route.request().url());
     if (pathname === "/") return route.fulfill({ contentType: "text/html", body: "<main></main>" });
+    if (pathname.startsWith("/Frame%20Valutton/catalog/")) {
+      return route.fulfill({path:path.join(root,"public",decodeURIComponent(pathname))});
+    }
     const key = names.find(name => pathname === "/" + name + "-v10.glb");
     if (!key) return route.abort();
     const body = await readFile(path.join(root, "public/glasses/webar", key + "-v10.glb"));
@@ -60,8 +66,12 @@ try {
   });
   await page.goto("http://127.0.0.1/");
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
-  for (const [i, name] of names.entries()) {
-    await page.evaluate(([name, ratio]) => window.loadFrame("/" + name + "-v10.glb", ratio), [name, ratios[i]]);
+  const assets = isy ? [] : names.map((name,i)=>["/"+name+"-v10.glb",ratios[i]]);
+  assets.push(...await page.evaluate(()=>window.premium));
+  assert.equal(assets.length,isy?11:16);
+  for (const [url, ratio] of assets) {
+    const name = url.replace("valutton:", "valutton-").replace("/","").replace("-v10.glb","");
+    await page.evaluate(([url, ratio]) => window.loadFrame(url, ratio), [url, ratio]);
     const rows = await page.evaluate((name) => {
       const W = 640, H = 320, span = 350;
       const canvas = document.createElement("canvas");
@@ -98,13 +108,18 @@ try {
         view.fillText(yaw+"°", x+22, y+32);
         const meshes = [];
         window.scene.traverse(obj => { if (obj.isMesh) meshes.push(obj); });
-        if (meshes.some(m => !m.material.colorWrite)) throw Error("Face-wide depth writer");
+        if (Math.abs(yaw) === 35) {
+          const contact = window.scene.getObjectByName("Contact_temple_" + (yaw > 0 ? -1 : 1));
+          if (!contact?.visible || contact.position.z > -.4) throw Error(name + " missing near ear contact at " + yaw);
+        }
+        if (meshes.some(m => [m.material].flat().some(mat=>!mat.colorWrite))) throw Error("Face-wide depth writer");
         const arm = /^(Temple|Core|Sleeve)_/;
         ctx.clearRect(0,0,W,H);
         ctx.drawImage(gl,0,0);
         const combined = ctx.getImageData(0,0,W,H).data;
+        const visible = meshes.map(m => m.visible);
         const only = (pattern, bridge = false) => {
-          meshes.forEach(m => { m.visible = pattern.test(m.name); });
+          meshes.forEach((m,i) => { m.visible = visible[i] && pattern.test(m.name); });
           window.draw();
           ctx.clearRect(0,0,W,H);
           ctx.drawImage(gl,0,0);
@@ -132,7 +147,7 @@ try {
         meshes.forEach((m,i) => {
           if (arm.test(m.name)) m.material.dispose();
           m.material = originals[i];
-          m.visible = true;
+          m.visible = visible[i];
         });
         return {yaw, bridge, rim, lenses, hinges, pads, clipped, full, missing};
       });
@@ -167,11 +182,11 @@ try {
     console.log(name, JSON.stringify(rows.rows.map(r => [r.yaw,r.bridge,...r.clipped,...r.full])));
     assert.deepEqual(errors, []);
     console.log("max lag (px)", rows.maxLag.toFixed(3), "width change (px)", rows.maxWidthChange.toFixed(3));
-    assert.ok(rows.maxLag < 1.66 && rows.maxWidthChange < .01);
+    assert.ok(rows.maxLag < 1.38 && rows.maxWidthChange < .01);
     for (const row of rows.rows) {
       assert.equal(row.missing, 0, name + " " + row.yaw + "° front pixels lost");
       assert.ok(row.bridge > 5 && row.rim > rows.rows[0].rim * 0.64, JSON.stringify(row));
-      assert.ok(Math.min(...row.lenses) > 4000 && Math.min(...row.hinges) > 4);
+      assert.ok(Math.min(...row.lenses) > 4000 && Math.min(...row.hinges) > 4, JSON.stringify(row));
       if (name.startsWith("aviator")) assert.ok(row.pads > 10);
       else assert.equal(row.pads, 0);
       if (Math.abs(row.yaw) >= 20) {

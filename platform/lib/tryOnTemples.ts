@@ -9,6 +9,7 @@ const armPattern = /^(Temple|Sleeve|Core)_(left|right)(?:_|$)/i;
 export function bindTemples(holder: THREE.Group) {
   holder.updateMatrixWorld(true);
   const sets: THREE.Mesh[][] = [[], []];
+  const contacts = [new THREE.Vector3(),new THREE.Vector3()];
   const finishes: THREE.Material[] = [];
   holder.traverse(mesh => {
     if (!(mesh instanceof THREE.Mesh)) return;
@@ -37,7 +38,10 @@ export function bindTemples(holder: THREE.Group) {
         point.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
         const t = clamp((bounds.max.z - point.z) / depth, 0, 1);
         progress[i] = t;
-        if (/^Temple_/i.test(mesh.name)) bins[Math.round(t * 40)].expandByPoint(point);
+        // Metal models can end Temple halfway down the shaft. The curved
+        // ear piece is a separate Sleeve with a Core inside it. Measure
+        // the whole cross section in the common bridge space.
+        bins[Math.round(t * 40)].expandByPoint(point);
       }
       geometry.setAttribute("armProgress", new THREE.BufferAttribute(progress, 1));
       const inverse = new THREE.Matrix3().setFromMatrix4(mesh.matrixWorld).invert();
@@ -54,17 +58,19 @@ export function bindTemples(holder: THREE.Group) {
           shader.vertexShader = "attribute float armProgress; uniform float armEnd; uniform vec3 armSlope; varying float armCoverage;\n" +
             shader.vertexShader.replace("#include <begin_vertex>", `
               #include <begin_vertex>
-              transformed += armSlope * max(0., armProgress - 0.035);
+              // Ease out of the hinge, then bend the shaft towards the ear.
+              float u = max(0., armProgress - .025);
+              transformed += armSlope * (u * smoothstep(0., .16, u));
               armCoverage = armEnd - armProgress;
             `);
           shader.fragmentShader = "varying float armCoverage;\n" +
             shader.fragmentShader.replace("#include <opaque_fragment>", `
-              if (armCoverage <= -0.023) discard;
-              diffuseColor.a *= smoothstep(-0.023, 0.043, armCoverage);
+              if (armCoverage <= -0.017) discard;
+              diffuseColor.a *= smoothstep(-0.017, 0.026, armCoverage);
               #include <opaque_fragment>
             `);
         };
-        material.customProgramCacheKey = () => "ar-temple-v11";
+        material.customProgramCacheKey = () => "ar-temple-v12";
         return material;
       };
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(finish) : finish(mesh.material);
@@ -74,13 +80,18 @@ export function bindTemples(holder: THREE.Group) {
     const axis = bins.map(b => b.isEmpty() ? null : b.getCenter(new THREE.Vector3()));
     const contact = new THREE.Vector3();
     const correction = new THREE.Vector3();
-    return (target: THREE.Vector3, rightZ: number, blend: number, scale: number) => {
+    return (target: THREE.Vector3, view: THREE.Vector3, blend: number, scale: number) => {
       contact.lerp(target, blend);
-      const facing = side * rightZ;
-      const exposed = smoothstep(facing, .015, .51);
-      const far = smoothstep(-facing, .01, .37);
-      const travel = clamp((bounds.max.z - contact.z / scale) / depth, .39, .8);
-      limit.value = lerp(.21, travel, exposed) - .20 * far;
+      // View in head space separates yaw from roll and pitch. Project the
+      // shaft against the measured lateral contour. A narrower rim reaches
+      // the cheek sooner. No fragment of a lens, pad or rim is masked.
+      const facing = side * view.x / Math.max(.35, Math.hypot(view.x,view.z));
+      const travel = clamp((bounds.max.z - contact.z / scale) / depth, .37, .88);
+      const inset = clamp((side*contact.x/scale - .49), -.055,.055);
+      const exposed = smoothstep(facing - inset, -.012, .41);
+      const far = smoothstep(-facing + inset, .005, .32);
+      const frontal = clamp(.18 - 1.2*inset + .055*Math.abs(view.y), .1,.26);
+      limit.value = lerp(lerp(frontal, .012, far), travel, exposed);
 
       const sample = travel * 40;
       let low = Math.floor(sample), high = Math.ceil(sample);
@@ -90,17 +101,24 @@ export function bindTemples(holder: THREE.Group) {
       if (!a || !b) return;
       point.lerpVectors(a, b, (sample - low) / Math.max(1, high - low));
       correction.set(
-        clamp(contact.x / scale - point.x, -.046, .046),
-        clamp(contact.y / scale - point.y, -.081, .081), 0,
-      ).multiplyScalar(exposed / (travel - .035));
+        clamp(contact.x / scale - point.x, -.078, .078),
+        clamp(contact.y / scale - point.y, -.116, .116), 0,
+      ).multiplyScalar(1 / (travel - .025));
+      // Shadow follows the deformed shaft, just ahead of the visible end.
+      const at = Math.max(.04, limit.value - .074);
+      let bin = Math.round(40 * at);
+      while (bin > 0 && !axis[bin]) bin--;
+      contacts[index].copy(axis[bin] ?? point).addScaledVector(correction, Math.max(0, bin/40 - .025));
       for (const {inverse, slope} of transforms) slope.copy(correction).applyMatrix3(inverse);
     };
   });
-  const right = new THREE.Vector3();
+  const view = new THREE.Vector3();
+  const inverse = new THREE.Quaternion();
   return {
+    contacts,
     update(supports: THREE.Vector3[], alpha: number, scale: number) {
-      right.set(1, 0, 0).applyQuaternion(holder.quaternion);
-      fits.forEach((fit, i) => fit?.(supports[i], right.z, alpha, scale));
+      view.set(0, 0, 1).applyQuaternion(inverse.copy(holder.quaternion).invert());
+      fits.forEach((fit, i) => fit?.(supports[i], view, alpha, scale));
     },
     dispose() { finishes.forEach(m => m.dispose()); },
   };

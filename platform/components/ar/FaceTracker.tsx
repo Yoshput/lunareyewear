@@ -652,6 +652,7 @@ const FaceTracker = forwardRef<FaceTrackerHandle, Props>(
             {renderMode === "3d" ? (
               model3DSrc ? (
                 <Glasses3DRenderer
+                  cameraVideo={videoRef}
                   ref={rendererRef}
                   width={size.width}
                   height={size.height}

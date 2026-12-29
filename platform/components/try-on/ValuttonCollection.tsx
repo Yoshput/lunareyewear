@@ -25,6 +25,7 @@ import ModelView, { type ValuttonViewHandle } from "./ValuttonModelView";
 import FaceTracker, { type FaceTrackerHandle } from "@/components/ar/FaceTracker";
 import type { LibraryFrame } from "@/lib/webArContract";
 import { useLocalFrames } from "./useLocalFrames";
+import LiveFitCheck from "./LiveFitCheck";
 
 interface CollectionItem {
   id: string;
@@ -107,7 +108,7 @@ const PREMIUM_ITEMS: CollectionItem[] = VALUTTON_FRAMES.map((f) => {
       : f.color,
     thumbnail: valuttonPhoto(f),
     model3DSrc: `valutton:${f.id}`,
-    fitWidthRatio: 1.48,
+    fitWidthRatio: 1.5 * ((meta?.dimensions.frameWidth ?? 140) / 140),
     slug: meta?.slug,
     valutton: f,
   };
@@ -136,29 +137,6 @@ function libraryItem(entry: LibraryFrame): CollectionItem {
   };
 }
 
-function LiveFitCheck() {
-  const [report, setReport] = useState("");
-  useEffect(() => {
-    if (new URLSearchParams(location.search).get("fitDebug") !== "1") return;
-    let last = 0, sum = 0, frames = 0, min = 0, max = 0, center = 0;
-    const sample = (event: Event) => {
-      const {yaw, errorPx} = (event as CustomEvent<{yaw: number; errorPx: number}>).detail;
-      frames++;
-      if (Math.abs(yaw) < 9) center++;
-      sum += errorPx;
-      min = Math.min(min, yaw);
-      max = Math.max(max, yaw);
-      const now = performance.now();
-      if (now - last < 300) return;
-      last = now;
-      const prompt = center < 4 ? "Lihat lurus" : min > -20 || max < 20 ? "Toleh ke kedua sisi" : "Tiga arah terdeteksi";
-      setReport(`${prompt} · ${Math.round(min)}° s.d. ${Math.round(max)}° · ${frames} sampel · Selisih filter ${(sum / frames).toFixed(2)} px`);
-    };
-    window.addEventListener("lunar:fit", sample);
-    return () => window.removeEventListener("lunar:fit", sample);
-  }, []);
-  return report ? <p className="border-t border-[#dce4ee] px-4 py-2 text-xs text-[#314b72] tabular-nums">Uji AR V11 · {report}</p> : null;
-}
 
 function ProductPhoto({ item }: { item: CollectionItem }) {
   return (
@@ -479,7 +457,7 @@ export default function ValuttonCollection({
             </button>
           </div>
         )}
-        {live && <LiveFitCheck key={selected.id} />}
+        {live && <LiveFitCheck key={selected.id} detected={detected} />}
         {notice && (
           <p role="status" className="px-4 pb-3 text-xs text-[#0b1b35]">
             {notice}

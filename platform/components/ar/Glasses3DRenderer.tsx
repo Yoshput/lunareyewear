@@ -13,10 +13,13 @@ import { computeCoverTransform, videoPxToContainerPx } from "@/lib/videoCover";
 import { mountFrame, tryOnFacePose } from "@/lib/tryOnPose";
 import { prepareTryOnModel } from "@/lib/tryOnMaterials";
 import { bindTemples } from "@/lib/tryOnTemples";
+import { createFitProfile } from "@/lib/valuttonPose";
+import { bindShadows, cameraLight, studioLight } from "@/lib/tryOnLight";
 import { VALUTTON_FRAMES } from "@/lib/valutton";
 import { createValuttonModel, disposeValuttonModel } from "@/lib/valuttonGeometry";
 
 interface Props {
+  cameraVideo?: React.RefObject<HTMLVideoElement>;
   width: number;
   height: number;
   videoWidth: number;
@@ -46,7 +49,7 @@ interface Props {
 const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
   function Glasses3DRenderer(
     {
-      width, height, videoWidth, videoHeight,
+      width, height, videoWidth, videoHeight, cameraVideo,
       model3DSrc,
       isTinted = false,
       fitWidthRatio = 1.45, ipdScaleRef = 1.0, yOffsetRatio = 0,
@@ -63,6 +66,9 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
     const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
     const modelsRef   = useRef<THREE.Group[]>([]);
     const temples = useRef<ReturnType<typeof bindTemples>[]>([]);
+    const shadows = useRef<ReturnType<typeof bindShadows>[]>([]);
+    const profiles = useRef<ReturnType<typeof createFitProfile>[]>([]);
+    const meter = useRef<ReturnType<typeof cameraLight> | null>(null);
     const diagnostics = useRef(false);
     const pivotX = pivotOffset?.x ?? 0, pivotY = pivotOffset?.y ?? 0, pivotZ = pivotOffset?.z ?? 0;
     const rotX = rotationOffsetDeg?.x ?? 0, rotY = rotationOffsetDeg?.y ?? 0, rotZ = rotationOffsetDeg?.z ?? 0;
@@ -116,10 +122,8 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
       const environment = pmremGenerator?.fromScene(roomEnv, 0.04);
       scene.environment = environment?.texture ?? null;
 
-      scene.add(new THREE.AmbientLight(0xffffff, 0.82));
-      const kl = new THREE.DirectionalLight(0xffffff, 1.65); kl.position.set(200, 300, 400); scene.add(kl);
-      const fl = new THREE.DirectionalLight(0xf0fdf4, 0.74); fl.position.set(-250, -50, 300); scene.add(fl);
-      const rl = new THREE.DirectionalLight(0xffffff, 0.85); rl.position.set(0, 400, -300); scene.add(rl);
+      const light = studioLight();
+      meter.current = cameraLight(scene, light);
 
       let disposed = false;
       let source: THREE.Group | undefined;
@@ -133,6 +137,8 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
         modelsRef.current = Array.from({ length: maxFaces }, () => {
           const clone = model.clone(true);
           temples.current.push(bindTemples(clone));
+          shadows.current.push(bindShadows(clone, light));
+          profiles.current.push(createFitProfile());
           clone.visible = false;
           scene.add(clone);
           return clone;
@@ -150,13 +156,16 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
         const frame = VALUTTON_FRAMES.find(item => model3DSrc === `valutton:${item.id}`);
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.toneMapping = THREE.NoToneMapping;
-        if (frame) createValuttonModel(frame, true).then(install).catch(failed);
+        if (frame) createValuttonModel(frame, true).then(model => {
+          prepareTryOnModel(model, isTinted, light);
+          install(model);
+        }).catch(failed);
         else onModelStatus?.("error");
       } else if (model3DSrc) {
         const loader = new GLTFLoader();
         loader.setMeshoptDecoder(MeshoptDecoder);
         loader.loadAsync(model3DSrc).then(({ scene: raw }) => {
-          prepareTryOnModel(raw, isTinted);
+          prepareTryOnModel(raw, isTinted, light);
           install(mountFrame(raw,
             { x: pivotX, y: pivotY, z: pivotZ },
             { x: rotX, y: rotY, z: rotZ },
@@ -170,6 +179,10 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
         disposed = true;
         temples.current.forEach(fit => fit.dispose());
         temples.current = [];
+        shadows.current.forEach(shadow => shadow.dispose());
+        shadows.current = [];
+        profiles.current = [];
+        meter.current = null;
         if (source) disposeValuttonModel(source);
         modelsRef.current = [];
         rendererRef.current = null;
@@ -204,6 +217,11 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
             return;
           }
           const center = videoPxToContainerPx(pose, transform);
+          const rawWidth = pose.width * transform.scale;
+          const jump = Math.hypot(model.position.x - (center.x - width/2),
+            model.position.y - (height/2 - center.y)) > rawWidth * .45;
+          profiles.current[i]?.(pose, deltaTime, !model.visible || jump || deltaTime > 160);
+          if (!i) meter.current?.(cameraVideo?.current ?? null, deltaTime, pose.x, pose.y, pose.width);
           // The frame ratio is already in pose.width. The separate IPD
           // multiplier is only used by the older photobooth calibration.
           const size = pose.width * transform.scale * (ipdScaleRef || 1);
@@ -214,28 +232,37 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
             ));
           }
           // The user adjustment belongs to the head, not to the screen.
-          target.add(new THREE.Vector3(manualOffsetX, yOffsetRatio * size + manualOffsetY, 0)
-            .applyQuaternion(pose.rotation));
+          const adjust = new THREE.Vector3(manualOffsetX, yOffsetRatio * size + manualOffsetY, 0);
+          target.add(adjust.clone().applyQuaternion(pose.rotation));
+          // A fit slider adjusts the front only. Keep ear contacts fixed to
+          // the wearer, even when the user chooses an oversized preview.
+          for (const support of pose.supports) {
+            support.multiplyScalar(pose.width * transform.scale).sub(adjust).divideScalar(size);
+          }
           const travel = Math.hypot(model.position.x - target.x, model.position.y - target.y) / size;
           const angle = model.quaternion.angleTo(pose.rotation);
           const fresh = !model.visible || travel > 0.38 || angle > 0.7 || deltaTime > 160;
           const {smoothstep, lerp} = THREE.MathUtils;
-          const movement = smoothstep(travel, .003, .033);
+          const movement = smoothstep(travel, .002, .023);
           const turn = smoothstep(angle, .008, .08);
           const resizing = smoothstep(Math.abs(model.scale.x / (size * manualScale) - 1), .018, .10);
-          // Dampen subpixel jitter, but bound lag to 0.45% of the rim width
+          // Dampen subpixel jitter, but bound lag to 0.35% of the rim width
           // when moving. Rotation and size must not drag the nose anchor.
-          const follow = Math.max(emaAlpha(deltaTime, lerp(52, 7, movement)), 1 - .0045 / Math.max(travel, 1e-6));
+          const follow = Math.max(emaAlpha(deltaTime, lerp(68, 6, movement)), 1 - .0035 / Math.max(travel, 1e-6));
           const scaleBlend = fresh ? 1 : emaAlpha(deltaTime, lerp(100, 18, resizing));
           model.position.lerp(target, fresh ? 1 : follow);
-          model.quaternion.slerp(pose.rotation, fresh ? 1 : emaAlpha(deltaTime, lerp(60, 9, turn)));
+          model.quaternion.slerp(pose.rotation, fresh ? 1 : Math.max(
+            emaAlpha(deltaTime, lerp(72, 7, turn)), 1 - .008 / Math.max(angle, 1e-6)));
           model.scale.setScalar(THREE.MathUtils.lerp(model.scale.x, size * manualScale, scaleBlend));
-          temples.current[i]?.update(pose.supports, fresh ? 1 : emaAlpha(deltaTime, 96), manualScale);
+          const contactScale = model.scale.x / size;
+          temples.current[i]?.update(pose.supports, fresh ? 1 : emaAlpha(deltaTime, lerp(100, 34, turn)), contactScale);
+          shadows.current[i]?.update(temples.current[i].contacts);
           model.visible = true;
           if (diagnostics.current && !i) {
             const front = new THREE.Vector3(0, 0, 1).applyQuaternion(model.quaternion);
             window.dispatchEvent(new CustomEvent("lunar:fit", { detail: {
               yaw: Math.atan2(front.x, front.z) * 180 / Math.PI,
+              pitch: THREE.MathUtils.radToDeg(pose.pitch),
               errorPx: Math.hypot(model.position.x - target.x, model.position.y - target.y),
               dt: deltaTime,
             }}));
@@ -244,10 +271,10 @@ const Glasses3DRenderer = forwardRef<GlassesRendererHandle, Props>(
 
         renderer.render(scene, camera);
       },
-    }), [fitWidthRatio, height, ipdScaleRef, videoHeight, videoWidth, width, yOffsetRatio, manualScale, manualOffsetX, manualOffsetY, manualRotation]);
+    }), [cameraVideo, fitWidthRatio, height, ipdScaleRef, videoHeight, videoWidth, width, yOffsetRatio, manualScale, manualOffsetX, manualOffsetY, manualRotation]);
 
     return (
-      <canvas ref={canvasRef} width={width} height={height}
+      <canvas ref={canvasRef} data-ar-version="12" width={width} height={height}
         className="pointer-events-none absolute inset-0 h-full w-full" />
     );
   }

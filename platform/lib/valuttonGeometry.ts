@@ -57,7 +57,9 @@ export async function createValuttonModel(frame: ValuttonFrame, ar = false) {
   holeContours.forEach(hc => shape.holes.push(new THREE.Path(hc)));
 
   const depth = 0.022;
-  const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, steps: 1 });
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth, steps: 1, bevelEnabled: true, bevelSegments: 3, bevelSize: .0015, bevelThickness: .002,
+  });
   geo.translate(0, 0, -depth);
 
   const pos = geo.getAttribute("position");
@@ -70,7 +72,14 @@ export async function createValuttonModel(frame: ValuttonFrame, ar = false) {
       THREE.MathUtils.clamp(1 - (midY - pos.getY(i) * width) / texHeight, 0, 1),
     );
   }
-  group.add(new THREE.Mesh(geo, [front, edge]));
+  // Mild wrap at the temples keeps the bridge flat. The lens and hinge
+  // mounts use this same surface, including on a 3/4 view.
+  const wrap = (x: number) => -.129 * x*x;
+  for (let i = 0; i < pos.count; i++) pos.setZ(i, pos.getZ(i) + wrap(pos.getX(i)));
+  geo.computeVertexNormals();
+  const rim = new THREE.Mesh(geo, [front, edge]);
+  rim.name = "Frame";
+  group.add(rim);
 
   // Subtle metallic bridge depth accent for hybrid metal-bridge frames (e.g. 1522 gunmetal, 1546 gold)
   if (frame.bridgeColor && frame.bridgeSpan) {
@@ -89,35 +98,61 @@ export async function createValuttonModel(frame: ValuttonFrame, ar = false) {
     group.add(bar);
   }
 
-  // Subtle optical glass sheen inside lens openings in 3D inspection mode
-  if (!ar) {
-    holeContours.forEach(hc => {
-      const lens = new THREE.ShapeGeometry(new THREE.Shape(hc));
-      const glass = new THREE.MeshPhongMaterial({
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0.10,
-        specular: 0xffffff,
-        shininess: 56,
-        depthWrite: false,
-        side: THREE.DoubleSide,
+  holeContours.forEach(hc => {
+    const center = new THREE.Box2().setFromPoints(hc).getCenter(new THREE.Vector2());
+    // Concentric rings follow the measured aperture. A gently convex optical
+    // surface gives the reflection a different normal at each point.
+    const vertices: number[] = [], triangles: number[] = [];
+    const ring = hc.slice(0, -1);
+    if (!THREE.ShapeUtils.isClockWise(ring)) ring.reverse();
+    const add = (x:number,y:number) => {
+      const radius2 = (x-center.x)**2 + (y-center.y)**2;
+      vertices.push(x,y,wrap(x) - .005 - .22*radius2);
+    };
+    add(center.x,center.y);
+    const n = ring.length;
+    for (let layer=1; layer<=7; layer++) {
+      const start = vertices.length/3;
+      ring.forEach((point,j) => {
+        const v = center.clone().lerp(point,layer/7);
+        add(v.x,v.y);
+        const a = start+j, b = start+(j+1)%n;
+        if (layer === 1) triangles.push(0,b,a);
+        else triangles.push(a-n,b,a, a-n,b-n,b);
       });
-      lens.translate(0, 0, -0.011);
-      group.add(new THREE.Mesh(lens, glass));
-    });
-  }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+    geometry.setIndex(triangles);
+    geometry.computeVertexNormals();
+    const lens = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+      color: 0xd7e6ee, transparent: true, opacity: .085, roughness:.17,
+      depthWrite: false, side: ar ? THREE.FrontSide : THREE.DoubleSide,
+    }));
+    lens.name = center.x < 0 ? "Lens_left" : "Lens_right";
+    lens.renderOrder = 2;
+    group.add(lens);
+  });
 
   // Hinges and temples matching exact calibrated frame color
   frame.hinges.forEach(([x, y], i) => {
     const inward = (i === 0 ? 1 : -1) * 5.5;
     const p = vec([x + inward, y]);
     const joint = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.020, 0.028), edge);
-    joint.position.set(p.x, p.y, -0.018);
+    const side = i ? "right" : "left";
+    const z = wrap(p.x);
+    joint.name = "Hinge_" + side;
+    joint.position.set(p.x, p.y, z - .022);
     group.add(joint);
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(.0055,.0055,.022,12),
+      new THREE.MeshStandardMaterial({color:frame.bridgeColor ?? "#a39c8c",roughness:.28,metalness:.76}));
+    pin.name = joint.name + "_pin";
+    pin.position.set(p.x,p.y,z-.031);
+    group.add(pin);
 
     const length = 0.90;
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(p.x, p.y, -0.016),
+      new THREE.Vector3(p.x, p.y, z - .03),
       new THREE.Vector3(p.x * 1.005, p.y, -length * 0.5),
       new THREE.Vector3(p.x * 0.94, p.y - 0.024, -length * 0.85),
       new THREE.Vector3(p.x * 0.86, p.y - 0.115, -length),
@@ -130,7 +165,7 @@ export async function createValuttonModel(frame: ValuttonFrame, ar = false) {
       vertices.setY(j, axis.y + (vertices.getY(j) - axis.y) * (1.15 + 1.15 * Math.exp(-t * 5)));
     }
     temple.geometry.computeVertexNormals();
-    temple.name = i === 0 ? "Temple_left" : "Temple_right";
+    temple.name = "Temple_" + side;
     group.add(temple);
   });
 
