@@ -3,7 +3,7 @@ import { useContent } from "./content";
 
 const FALLBACK_WORDS = [
   "LUNAR EYEWEAR",
-  "LIHAT LEBIH JERNIH",
+  "CERITA MATAMU",
   "STYLE TANPA BATAS",
   "INDONESIA & DUNIA",
   "RINGAN & MODERN",

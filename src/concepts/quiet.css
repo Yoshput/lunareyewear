@@ -28,17 +28,39 @@
   z-index: 2;
 }
 .quiet-title h1 {
-  font-size: clamp(38px, 4.7vw, 73px);
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -3.2px;
+  font-size: clamp(40px, 5vw, 76px);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
   color: #0b1b35;
 }
-.quiet-title h1 > span {
-  color: #0b1b35;
+.quiet-title h1 .hero-line-top {
+  font-weight: 400;
+  color: #4b5968;
+  letter-spacing: -0.025em;
 }
-.quiet-title h1 > span:nth-child(2) {
-  color: #526175;
+.quiet-title h1 .hero-line-bottom {
+  font-weight: 400;
+  color: #0b1b35;
+  letter-spacing: -0.032em;
+}
+.quiet-title h1 .hero-word-bold {
+  position: relative;
+  display: inline-block;
+  font-weight: 800;
+  color: #0b1b35;
+  letter-spacing: -0.04em;
+}
+.quiet-title h1 .hero-word-bold::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.05em;
+  height: clamp(3px, 0.055em, 5px);
+  border-radius: 999px;
+  background: #1769ff;
+  pointer-events: none;
 }
 .quiet-title > p {
   font-size: 11px;

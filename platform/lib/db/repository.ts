@@ -158,7 +158,7 @@ export async function seedInitialDataIfNeeded() {
   const existingSettings = await readStore<WebsiteSettings | null>("settings", null);
   if (!existingSettings) {
     const defaultSettings: WebsiteSettings = {
-      heroHeadline: "Lihat lebih jernih.\nTampil lebih berkarakter.",
+      heroHeadline: "Untuk Setiap\nCerita Matamu",
       heroSubheadline: "Optik Modern & Terjangkau · Melayani Seluruh Indonesia & Mancanegara",
       heroCtaText: "Coba AR Try-On",
       heroCtaLink: "/try-on",
@@ -590,14 +590,14 @@ export async function getWebsiteSettings(): Promise<WebsiteSettings> {
   await seedInitialDataIfNeeded();
   const settings = await readStore<WebsiteSettings | null>("settings", null);
   if (settings) {
-    const legacyHeadline = /upgrade mata/i.test(settings.heroHeadline || "");
+    const legacyHeadline = /upgrade mata|lihat lebih jernih/i.test(settings.heroHeadline || "");
     const legacySub = /aestht?etic|termurah di tegal/i.test(settings.heroSubheadline || "");
     const legacyTitle = /aestht?etic|termurah di tegal/i.test(settings.globalSeoTitle || "");
     const legacyDesc = /upgrade mata|di lunar eyewear tegal/i.test(settings.globalSeoDescription || "");
     if (legacyHeadline || legacySub || legacyTitle || legacyDesc) {
       return {
         ...settings,
-        heroHeadline: legacyHeadline ? "Lihat lebih jernih.\nTampil lebih berkarakter." : settings.heroHeadline,
+        heroHeadline: legacyHeadline ? "Untuk Setiap\nCerita Matamu" : settings.heroHeadline,
         heroSubheadline: legacySub ? "Optik Modern & Terjangkau · Melayani Seluruh Indonesia & Mancanegara" : settings.heroSubheadline,
         globalSeoTitle: legacyTitle ? "Lunar Eyewear | Optik Modern & Terjangkau" : settings.globalSeoTitle,
         globalSeoDescription: legacyDesc ? "Lihat lebih jernih, tampil lebih berkarakter. Koleksi frame kacamata modern, softlens, periksa mata, dan AR Try-On Lunar Eyewear untuk seluruh Indonesia dan mancanegara." : settings.globalSeoDescription,
@@ -608,7 +608,7 @@ export async function getWebsiteSettings(): Promise<WebsiteSettings> {
 
   // Fallback to defaults
   return {
-    heroHeadline: "Lihat lebih jernih.\nTampil lebih berkarakter.",
+    heroHeadline: "Untuk Setiap\nCerita Matamu",
     heroSubheadline: "Optik Modern & Terjangkau · Melayani Seluruh Indonesia & Mancanegara",
     heroCtaText: "Coba AR Try-On",
     heroCtaLink: "/try-on",

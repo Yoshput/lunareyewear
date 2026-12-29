@@ -35,15 +35,34 @@ export default function QuietAtelier(a: Actions) {
       <main id="home">
         <section className="quiet-hero">
           <div className="quiet-title">
-            <h1>
+            <h1 className="hero-editorial-h1">
               {language === "id"
                 ? content.headline.split("\n").map((line, i, arr) => (
-                    <span key={i}>
-                      {line}
+                    <span
+                      key={i}
+                      className={i === 0 ? "hero-line-top" : "hero-line-bottom"}
+                    >
+                      {line.split(/(\bcerita\b)/i).map((part, j) =>
+                        /^cerita$/i.test(part) ? (
+                          <strong key={j} className="hero-word-bold">
+                            {part}
+                          </strong>
+                        ) : (
+                          part
+                        ),
+                      )}
                       {i < arr.length - 1 && <br />}
                     </span>
                   ))
-                : "See clearer. Dress with character."}
+                : (
+                    <>
+                      <span className="hero-line-top">For Every</span>
+                      <br />
+                      <span className="hero-line-bottom">
+                        <strong className="hero-word-bold">Story</strong> You See
+                      </span>
+                    </>
+                  )}
             </h1>
             <p>
               {language === "id"

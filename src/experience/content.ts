@@ -19,7 +19,7 @@ export function useContent() {
           if (settings && typeof settings === "object") {
             const rawHeadline = typeof settings.heroHeadline === "string" ? settings.heroHeadline.trim() : "";
             const rawSlogan = typeof settings.heroSubheadline === "string" ? settings.heroSubheadline.trim() : "";
-            const isLegacyHeadline = /upgrade mata/i.test(rawHeadline);
+            const isLegacyHeadline = /upgrade mata|lihat lebih jernih/i.test(rawHeadline);
             const isLegacySlogan = /aestht?etic|termurah di tegal/i.test(rawSlogan);
             setContent((prev) => ({
               ...prev,
