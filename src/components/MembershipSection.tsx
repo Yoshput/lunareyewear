@@ -35,33 +35,50 @@ const BENEFITS = [
   },
 ] as const;
 
-const AUTO_FLIP_MS = 4600;
+const AUTO_FLIP_MS = 3200;
+const FIRST_FLIP_MS = 2200;
 
 export default function MembershipSection() {
   const { language } = useLanguage();
+  const sectionRef = useRef<HTMLElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [tilt, setTilt] = useState({ rx: 6, ry: -12, gx: 34, gy: 26, active: false });
   const [flipped, setFlipped] = useState(false);
   const [autoPlay, setAutoPlay] = useState(true);
   const [flipping, setFlipping] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [cycleCount, setCycleCount] = useState(0);
   const flipTimerRef = useRef<number | null>(null);
 
   const triggerFlip = (next?: boolean) => {
     setFlipping(true);
     setFlipped((v) => (typeof next === "boolean" ? next : !v));
+    setCycleCount((n) => n + 1);
     if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
-    flipTimerRef.current = window.setTimeout(() => setFlipping(false), 950);
+    flipTimerRef.current = window.setTimeout(() => setFlipping(false), 980);
   };
 
   useEffect(() => {
-    if (!autoPlay || tilt.active) return;
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) return;
+    const el = sectionRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        setInView(entries.some((e) => e.isIntersecting));
+      },
+      { threshold: 0.15 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!autoPlay || tilt.active || !inView) return;
+    const delay = cycleCount === 0 ? FIRST_FLIP_MS : AUTO_FLIP_MS;
     const id = window.setTimeout(() => {
       triggerFlip();
-    }, AUTO_FLIP_MS);
+    }, delay);
     return () => window.clearTimeout(id);
-  }, [autoPlay, tilt.active, flipped]);
+  }, [autoPlay, tilt.active, inView, flipped, cycleCount]);
 
   useEffect(() => {
     return () => {
@@ -95,7 +112,7 @@ export default function MembershipSection() {
     : `translateZ(${liftZ}px) scale(${scale}) rotateX(${flipped ? 4 : 6}deg) rotateY(${baseRotY + (flipped ? -10 : -12)}deg)`;
 
   return (
-    <section id="membership" className="membership section">
+    <section ref={sectionRef} id="membership" className="membership section">
       <div className="membership-aura" aria-hidden="true" />
       <div className="membership-inner">
         {/* Left: Luxury Multi-Layer 3D Official Lunar Member Card */}
@@ -208,11 +225,13 @@ export default function MembershipSection() {
             >
               {autoPlay ? <Pause size={13} /> : <Play size={13} />}
               <span>{autoPlay ? "Auto" : "Paused"}</span>
-              {autoPlay && !tilt.active && (
+              {autoPlay && !tilt.active && inView && (
                 <span
-                  key={flipped ? "back" : "front"}
+                  key={`${cycleCount}-${flipped ? "back" : "front"}`}
                   className="member-auto-bar"
-                  style={{ animationDuration: `${AUTO_FLIP_MS}ms` }}
+                  style={{
+                    animationDuration: `${cycleCount === 0 ? FIRST_FLIP_MS : AUTO_FLIP_MS}ms`,
+                  }}
                   aria-hidden="true"
                 />
               )}

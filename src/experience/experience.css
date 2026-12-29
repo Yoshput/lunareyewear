@@ -2081,10 +2081,51 @@ button:disabled {
 }
 @keyframes memberFloat {
   0%, 100% {
-    transform: translateY(0px);
+    transform: translateY(0px) rotateZ(-0.6deg);
   }
   50% {
-    transform: translateY(-10px);
+    transform: translateY(-12px) rotateZ(0.8deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-live .hero-poster-img {
+    animation: heroPosterFloat 5.2s ease-in-out infinite !important;
+  }
+  .site-live .member-card-3d-wrap {
+    animation: memberFloat 5.6s ease-in-out infinite !important;
+  }
+  .site-live .member-card-3d-wrap.is-interacting,
+  .site-live .member-card-3d-wrap.is-flipping {
+    animation-play-state: paused !important;
+  }
+  .site-live .member-card-3d {
+    transition: transform 0.92s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+  .site-live .member-card-3d-wrap.is-interacting:not(.is-flipping) .member-card-3d {
+    transition: transform 0.12s ease-out !important;
+  }
+  .site-live .member-orbit-ring {
+    animation: orbitPulse 9s ease-in-out infinite !important;
+  }
+  .site-live .member-orbit-ring.is-inner {
+    animation: orbitPulse 14s ease-in-out infinite reverse !important;
+  }
+  .site-live .member-foil-sweep {
+    animation: foilSweep 5.8s ease-in-out infinite !important;
+  }
+  .site-live .member-foil-sweep.is-delayed {
+    animation-delay: 2.9s !important;
+  }
+  .site-live .member-auto-bar {
+    animation-name: autoFlipBar !important;
+    animation-timing-function: linear !important;
+    animation-fill-mode: forwards !important;
+  }
+  .site-live .member-card-shadow {
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease !important;
+  }
+  .site-live .member-flip-btn svg.is-spinning {
+    animation: spinOnce 0.8s cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 }
 .member-card-3d {
