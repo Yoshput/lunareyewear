@@ -52,12 +52,22 @@ const GLB_FRAMES: GlbFrameItem[] = [
     mobile: true,
   },
   {
-    id: "aviator-silver-v8",
-    name: "Lunar Aviator Silver",
+    id: "aviator-frame-3d",
+    name: "Lunar Aviator",
     shapeId: "Aviator",
     shapeEn: "Aviator",
-    material: "3D Model · Brushed metal",
-    url: "/glasses/forge3dassets/aviator-silver-v8.glb",
+    material: "3D Model · Gunmetal titanium",
+    url: "/glasses/forge3dassets/aviator-frame.glb",
+    href: "/katalog",
+    mobile: true,
+  },
+  {
+    id: "oval-kecil-3d",
+    name: "Lunar Oval",
+    shapeId: "Oval",
+    shapeEn: "Oval",
+    material: "3D Model · Glossy slate acetate",
+    url: "/glasses/forge3dassets/oval-kecil-real.glb",
     href: "/katalog",
     mobile: true,
   },
@@ -326,34 +336,57 @@ export default function HeroExhibition() {
                     phys.envMapIntensity = 1.5;
                   }
                   phys.needsUpdate = true;
-                } else if (item.id === "aviator-silver-v8") {
+                } else if (item.id === "aviator-frame-3d") {
                   const phys = m as THREE.MeshPhysicalMaterial;
                   if ("transmission" in phys) phys.transmission = 0;
                   if (isLens) {
-                    // Crystal-clear reflective tinted lens (mobile-smooth without transmission pass)
                     phys.transparent = true;
-                    phys.opacity = 0.4;
+                    phys.opacity = 0.18;
+                    phys.color.set("#e6f0ff");
                     phys.roughness = 0.03;
-                    phys.metalness = 0.18;
+                    phys.metalness = 0.14;
                     phys.clearcoat = 1.0;
                     phys.clearcoatRoughness = 0.02;
-                    phys.envMapIntensity = 1.9;
+                    phys.envMapIntensity = 1.8;
                     phys.depthWrite = false;
-                  } else if (std.name === "Nose pad" || std.name === "Ear sleeve") {
+                  } else if (/nose pad|silicone|ear sleeve/i.test(std.name)) {
                     phys.transparent = true;
-                    phys.opacity = std.name === "Nose pad" ? 0.52 : 0.68;
+                    phys.opacity = std.name === "Ear sleeve" ? 0.65 : 0.45;
                     phys.roughness = 0.18;
                     phys.clearcoat = 0.7;
                     phys.envMapIntensity = 1.25;
-                  } else if (/hinge|screw|core|pad mount/i.test(std.name)) {
-                    phys.envMapIntensity = 1.7;
+                  } else if (/hinge|screw|core|pad mount|pad pin|recess|pad slot/i.test(std.name)) {
+                    phys.envMapIntensity = 1.75;
                   } else {
-                    // Brushed silver metal frame, edge, and temples
+                    // Gunmetal titanium frame, edge, and temples
                     phys.roughness = 0.14;
                     phys.metalness = 0.92;
-                    phys.clearcoat = 0.6;
+                    phys.clearcoat = 0.65;
                     phys.clearcoatRoughness = 0.08;
+                    phys.envMapIntensity = 1.7;
+                  }
+                  phys.needsUpdate = true;
+                } else if (item.id === "oval-kecil-3d") {
+                  const phys = m as THREE.MeshPhysicalMaterial;
+                  if ("transmission" in phys) phys.transmission = 0;
+                  if (isLens) {
+                    phys.transparent = true;
+                    phys.opacity = 0.16;
+                    phys.color.set("#e6f0ff");
+                    phys.roughness = 0.03;
+                    phys.metalness = 0.12;
+                    phys.clearcoat = 1.0;
+                    phys.clearcoatRoughness = 0.02;
+                    phys.envMapIntensity = 1.75;
+                    phys.depthWrite = false;
+                  } else if (/hinge|screw|recess/i.test(std.name)) {
                     phys.envMapIntensity = 1.65;
+                  } else {
+                    // Glossy deep slate acetate frame, edge, nosepads, and temples
+                    phys.roughness = 0.16;
+                    phys.clearcoat = 1.0;
+                    phys.clearcoatRoughness = 0.06;
+                    phys.envMapIntensity = 1.35;
                   }
                   phys.needsUpdate = true;
                 } else if (item.id === "sunglasses-real-3d") {
@@ -545,8 +578,8 @@ export default function HeroExhibition() {
         const shScale = 0.72 + depth * 0.32 - floatY * 0.55;
         s.shadow.scale.set(shScale, shScale, 1);
 
-        // Clean horizon cull so no rear model peeks through the front lenses
-        const minCos = isMobile ? -0.05 : -0.1;
+        // Clean horizon cull so only the front trio shows and no rear model peeks through clear lenses
+        const minCos = isMobile ? 0.15 : 0.25;
         s.group.visible = cosT > minCos && s.loaded && s.loadAlpha > 0.02;
       }
 
