@@ -1,7 +1,6 @@
 "use client";
 
 import { canTrack, CONSENT_EVENT } from "@/lib/analytics/consent";
-import LocationPermissionPrompt from "@/components/ui/LocationPermissionPrompt";
 import Script from "next/script";
 import { useState, Suspense, useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -245,7 +244,6 @@ export default function AnalyticsTracker() {
   }, [path]);
   return (
     <>
-      <LocationPermissionPrompt />
       {activePath === path && (
         <Suspense fallback={null}>
           <Script id="isy-gtm" strategy="afterInteractive">{`

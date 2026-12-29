@@ -51,14 +51,14 @@ export default function CookieConsentBanner() {
           <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
             Privasi Anda
           </h3>
-          <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 mt-2 shrink-0 animate-pulse" />
+          <span className="flex h-2.5 w-2.5 rounded-full bg-[#1769ff] mt-2 shrink-0 animate-pulse" />
         </div>
 
         <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed mb-5">
           Kami menggunakan cookies untuk meningkatkan pengalaman penelusuran Anda, memproses preferensi kacamata, dan menganalisis traffic situs sesuai{" "}
           <Link
             href="/kebijakan-privasi"
-            className="text-isy-green-deep font-bold underline hover:text-isy-green-bright transition-colors"
+            className="text-[#0d52d6] font-bold underline hover:text-[#1769ff] transition-colors"
           >
             Kebijakan Privasi
           </Link>{" "}
@@ -76,7 +76,7 @@ export default function CookieConsentBanner() {
           <button
             type="button"
             onClick={() => handleConsent("accepted")}
-            className="w-full rounded-2xl border-2 border-slate-900 bg-slate-900 py-3 px-4 text-xs font-black uppercase tracking-wider text-white shadow-md transition-all hover:bg-isy-green-deep hover:border-isy-green-deep active:scale-95 cursor-pointer text-center"
+            className="w-full rounded-2xl border-2 border-[#0b1b35] bg-[#0b1b35] py-3 px-4 text-xs font-black uppercase tracking-wider text-white shadow-md transition-all hover:bg-[#0d52d6] hover:border-[#0d52d6] active:scale-95 cursor-pointer text-center"
           >
             Terima Semua
           </button>
