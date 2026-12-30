@@ -1,6 +1,59 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import { useLanguage } from "../i18n/context";
+import { Modal } from "./Dialogs";
+
+interface CustomerMoment {
+  id: string;
+  src: string;
+  altId: string;
+  altEn: string;
+  labelId: string;
+  labelEn: string;
+}
+
+const CUSTOMER_MOMENTS: CustomerMoment[] = [
+  {
+    id: "m1",
+    src: "/images/testimonials/customer-01.webp",
+    altId: "Pasangan pelanggan tersenyum membawa goodie bag biru Lunar Eyewear",
+    altEn: "Happy couple holding a Lunar Eyewear bag at the store",
+    labelId: "Momen Pelanggan",
+    labelEn: "Customer Moment",
+  },
+  {
+    id: "m2",
+    src: "/images/testimonials/customer-02.webp",
+    altId: "Pelanggan Lunar Eyewear dengan blazer hitam membawa tas belanja Lunar",
+    altEn: "Lunar Eyewear customer holding a signature blue bag",
+    labelId: "Pick Up Order",
+    labelEn: "Order Pickup",
+  },
+  {
+    id: "m3",
+    src: "/images/testimonials/customer-03.webp",
+    altId: "Pelanggan memakai kacamata baru dan produk perawatan dari Lunar Eyewear",
+    altEn: "Customer wearing new eyeglasses with Lunar care kit",
+    labelId: "Frame & Care",
+    labelEn: "Frame & Care",
+  },
+  {
+    id: "m4",
+    src: "/images/testimonials/customer-04.webp",
+    altId: "Pelanggan di ruang tunggu Lunar Eyewear memegang goodie bag biru",
+    altEn: "Customer in the Lunar Eyewear lounge with blue bag",
+    labelId: "Kunjungan Galeri",
+    labelEn: "Gallery Visit",
+  },
+  {
+    id: "m5",
+    src: "/images/testimonials/customer-05.webp",
+    altId: "Pelanggan berkacamata tersenyum membawa tas Lunar Eyewear",
+    altEn: "Smiling customer wearing new glasses from Lunar Eyewear",
+    labelId: "Ready to Wear",
+    labelEn: "Ready to Wear",
+  },
+];
 
 interface GoogleReview {
   id: string;
@@ -78,6 +131,8 @@ export default function LunarReviews() {
   const [reviews, setReviews] = useState<GoogleReview[]>(VERIFIED_LUNAR_REVIEWS);
   const [rating, setRating] = useState(5.0);
   const [googleUrl, setGoogleUrl] = useState(GOOGLE_REVIEWS_URL);
+  const [momentIdx, setMomentIdx] = useState<number | null>(null);
+  const activeMoment = momentIdx !== null ? CUSTOMER_MOMENTS[momentIdx] : null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -128,6 +183,39 @@ export default function LunarReviews() {
         </a>
       </div>
 
+      <div
+        className="customer-moments-strip"
+        aria-label={
+          language === "id" ? "Foto testimoni pelanggan Lunar" : "Customer photo moments"
+        }
+      >
+        {CUSTOMER_MOMENTS.map((m, i) => (
+          <button
+            key={m.id}
+            type="button"
+            className="customer-moment-card"
+            onClick={() => setMomentIdx(i)}
+            aria-label={
+              language === "id"
+                ? `Perbesar foto ${m.labelId}`
+                : `Enlarge ${m.labelEn}`
+            }
+          >
+            <img
+              src={m.src}
+              alt={language === "id" ? m.altId : m.altEn}
+              width="600"
+              height="800"
+              loading="lazy"
+              decoding="async"
+            />
+            <span className="customer-moment-zoom" aria-hidden="true">
+              <Maximize2 size={13} />
+            </span>
+          </button>
+        ))}
+      </div>
+
       <div className="reviews-grid">
         {reviews.slice(0, 6).map((rev) => (
           <article className="review-card" key={rev.id}>
@@ -148,6 +236,46 @@ export default function LunarReviews() {
           </article>
         ))}
       </div>
+
+      {activeMoment && momentIdx !== null && (
+        <Modal
+          title={language === "id" ? activeMoment.labelId : activeMoment.labelEn}
+          onClose={() => setMomentIdx(null)}
+        >
+          <img
+            className="store-lightbox-image"
+            src={activeMoment.src}
+            alt={language === "id" ? activeMoment.altId : activeMoment.altEn}
+          />
+          <div className="gallery-navigation">
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={language === "id" ? "Foto sebelumnya" : "Previous photo"}
+              onClick={() =>
+                setMomentIdx(
+                  (momentIdx + CUSTOMER_MOMENTS.length - 1) % CUSTOMER_MOMENTS.length,
+                )
+              }
+            >
+              <ChevronLeft />
+            </button>
+            <span aria-live="polite">
+              {momentIdx + 1} / {CUSTOMER_MOMENTS.length}
+            </span>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={language === "id" ? "Foto berikutnya" : "Next photo"}
+              onClick={() =>
+                setMomentIdx((momentIdx + 1) % CUSTOMER_MOMENTS.length)
+              }
+            >
+              <ChevronRight />
+            </button>
+          </div>
+        </Modal>
+      )}
     </section>
   );
 }

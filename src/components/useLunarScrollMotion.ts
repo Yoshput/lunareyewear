@@ -67,7 +67,8 @@ export function useLunarScrollMotion(enabled: boolean) {
           const groups: Array<{ trigger: string; targets: string; stagger?: number }> = [
             { trigger: "#promo", targets: "#promo .promo-hub-head, #promo .promo-card", stagger: 0.08 },
             { trigger: "#membership", targets: "#membership .membership-benefit-card", stagger: 0.07 },
-            { trigger: "#reviews", targets: "#reviews .review-card", stagger: 0.07 },
+            { trigger: "#atelier", targets: "#atelier .atelier-head, #atelier .atelier-card", stagger: 0.06 },
+            { trigger: "#reviews", targets: "#reviews .customer-moment-card, #reviews .review-card", stagger: 0.06 },
             { trigger: "#faq", targets: "#faq .faq-item", stagger: 0.06 },
             { trigger: "#booking", targets: "#booking .inline-booking-copy, #booking .inline-booking-card", stagger: 0.1 },
             { trigger: "#visit", targets: "#visit .store-layout, #visit .store-hours-band", stagger: 0.1 },

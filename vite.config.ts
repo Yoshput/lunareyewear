@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import cms from "./server/cms.mjs";
@@ -48,6 +50,23 @@ export default defineConfig({
           next();
         });
         server.middlewares.use("/api/lunar", cms);
+      },
+      closeBundle() {
+        const distDir = path.resolve("dist");
+        if (!fs.existsSync(distDir)) return;
+        for (const entry of fs.readdirSync(distDir)) {
+          if (entry !== "Assets" && entry !== "assets") continue;
+          const folder = path.join(distDir, entry);
+          if (!fs.statSync(folder).isDirectory()) continue;
+          for (const file of fs.readdirSync(folder)) {
+            if (/\.heic$/i.test(file)) {
+              fs.rmSync(path.join(folder, file), { force: true });
+            }
+          }
+          if (entry === "Assets" && fs.readdirSync(folder).length === 0) {
+            fs.rmdirSync(folder);
+          }
+        }
       },
     },
   ],

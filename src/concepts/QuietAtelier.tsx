@@ -4,6 +4,7 @@ import { useLunarScrollMotion } from "../components/useLunarScrollMotion";
 import SkyGallery from "../components/SkyGallery";
 import PromoHub from "../components/PromoHub";
 import MembershipSection from "../components/MembershipSection";
+import AtelierShowcase from "../components/AtelierShowcase";
 import FloatingWaDock from "../components/FloatingWaDock";
 import YearEndPopup from "../components/YearEndPopup";
 import ExperienceLinks from "../experience/ExperienceLinks";
@@ -125,6 +126,7 @@ export default function QuietAtelier(a: Actions) {
           </>
         )}
         <Story />
+        {!isLab && <AtelierShowcase />}
         <Care {...a} />
         <Visit {...a} />
       </main>

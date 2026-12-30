@@ -1522,15 +1522,16 @@ html[lang="id"] .electric-copy h1 {
 }
 .photo-selector {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
   margin-top: 12px;
 }
 .photo-selector button {
-  height: 75px;
+  height: 68px;
   position: relative;
   padding: 0;
   border: 2px solid transparent;
+  border-radius: 10px;
   overflow: hidden;
 }
 .photo-selector button[aria-pressed="true"] {

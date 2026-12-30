@@ -15,6 +15,7 @@ export default function StoreLocation() {
   const [active, setActive] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [hoursOpen, setHoursOpen] = useState(false);
+  const total = storePhotos.length;
   const photo = storePhotos[active];
   return (
     <section id="visit" className="store-section section">
@@ -31,19 +32,19 @@ export default function StoreLocation() {
           <button
             className="store-feature"
             onClick={() => setExpanded(true)}
-            aria-label={`0${active + 1} / 04 - ${tr("Enlarge store photo")}`}
+            aria-label={`0${active + 1} / 0${total} - ${tr("Enlarge store photo")}`}
           >
             <img
               key={photo.src}
               src={photo.src}
               alt={tr(photo.alt)}
-              width="960"
-              height="1200"
+              width="1080"
+              height="810"
               loading="lazy"
               decoding="async"
             />
             <span className="photo-badge">
-              <span>0{active + 1} / 04</span>
+              <span>0{active + 1} / 0{total}</span>
               <Maximize2 size={17} />
             </span>
           </button>
@@ -190,15 +191,15 @@ export default function StoreLocation() {
             <button
               className="icon-button"
               aria-label={tr("Previous photo")}
-              onClick={() => setActive((active + 3) % 4)}
+              onClick={() => setActive((active + total - 1) % total)}
             >
               <ChevronLeft />
             </button>
-            <span aria-live="polite">{active + 1} / 4</span>
+            <span aria-live="polite">{active + 1} / {total}</span>
             <button
               className="icon-button"
               aria-label={tr("Next photo")}
-              onClick={() => setActive((active + 1) % 4)}
+              onClick={() => setActive((active + 1) % total)}
             >
               <ChevronRight />
             </button>

@@ -20,14 +20,24 @@ export function whatsappUrl(message: string) {
 }
 export const storePhotos = [
   {
-    src: "/images/store/IMG_8804.webp",
-    caption: "Inside Lunar",
-    alt: "Lunar interior with illuminated eyewear displays and blue feature wall",
+    src: "/images/atelier/store-wide.webp",
+    caption: "Galeri utama Lunar",
+    alt: "Tampilan lebar interior galeri Lunar Eyewear dengan meja island dan neon biru",
   },
   {
-    src: "/images/store/IMG_1715.webp",
-    caption: "Room for a new perspective",
-    alt: "A wide view inside the Lunar Eyewear Tegal boutique",
+    src: "/images/atelier/store-island.webp",
+    caption: "Meja island & cermin signature",
+    alt: "Meja display island putih dengan cermin setengah bulan khas Lunar Eyewear",
+  },
+  {
+    src: "/images/atelier/store-neon.webp",
+    caption: "Signature neon Lunar Eyewear",
+    alt: "Logo neon Lunar Eyewear pada dinding beton bernuansa biru langit",
+  },
+  {
+    src: "/images/atelier/store-service.webp",
+    caption: "Area layanan & konsultasi",
+    alt: "Meja customer services dan kasir Lunar Eyewear yang terang dan ramah",
   },
   {
     src: "/images/store/IMG_6139.webp",
