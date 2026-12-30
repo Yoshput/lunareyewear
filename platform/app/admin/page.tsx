@@ -39,6 +39,9 @@ export default async function AdminDashboardOverview() {
   if (!session) {
     redirect("/admin/login");
   }
+  if (session.user.role === "marketplace_cs") {
+    redirect("/admin/marketplace");
+  }
 
   const [frames, softlens, mediaFiles, auditLogs, promos, antrianData, sponsorships, overviewAnalytics] =
     await Promise.all([

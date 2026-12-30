@@ -11,6 +11,9 @@ import {
 import { FrameItem } from "@/lib/db/types";
 
 export async function GET(req: Request) {
+  const auth = await authenticateAdminRequest(req);
+  if (!auth.authorized) return auth.response;
+
   try {
     const { searchParams } = new URL(req.url);
     const search = searchParams.get("search") || undefined;

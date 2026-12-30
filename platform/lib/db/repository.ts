@@ -640,6 +640,64 @@ export async function getAdminUsers(): Promise<Omit<AdminUser, "passwordHash" | 
   return users.map(({ passwordHash, salt, ...safeUser }) => safeUser);
 }
 
+function getEnvBootstrapAccounts(): Array<{
+  id: string;
+  username?: string;
+  email: string;
+  name: string;
+  role: AdminUser["role"];
+  password: string;
+}> {
+  const accounts: Array<{
+    id: string;
+    username?: string;
+    email: string;
+    name: string;
+    role: AdminUser["role"];
+    password: string;
+  }> = [];
+
+  const ownerPass = process.env.INITIAL_OWNER_PASSWORD;
+  if (ownerPass) {
+    const username = (process.env.INITIAL_OWNER_USERNAME?.trim().toLowerCase() || "owner").replace(/^@/, "");
+    const email = process.env.INITIAL_OWNER_EMAIL?.trim().toLowerCase() || `${username}@lunareyewear.com`;
+    accounts.push({ id: "usr-lunar-owner", username, email, name: "Owner Lunar Eyewear", role: "owner", password: ownerPass });
+  }
+
+  const cmsPass = process.env.INITIAL_CMS_PASSWORD;
+  if (cmsPass) {
+    const username = (process.env.INITIAL_CMS_USERNAME?.trim().toLowerCase() || "cms").replace(/^@/, "");
+    const email = process.env.INITIAL_CMS_EMAIL?.trim().toLowerCase() || `${username}@lunareyewear.com`;
+    accounts.push({ id: "usr-lunar-cms", username, email, name: "Admin CMS Lunar", role: "admin", password: cmsPass });
+  }
+
+  const csPass = process.env.INITIAL_CS_PASSWORD;
+  if (csPass) {
+    const username = (process.env.INITIAL_CS_USERNAME?.trim().toLowerCase() || "cs").replace(/^@/, "");
+    const email = process.env.INITIAL_CS_EMAIL?.trim().toLowerCase() || `${username}@lunareyewear.com`;
+    accounts.push({ id: "usr-lunar-cs", username, email, name: "CS Marketplace Lunar", role: "marketplace_cs", password: csPass });
+  }
+
+  const legacyEmail = process.env.INITIAL_ADMIN_EMAIL?.trim().toLowerCase();
+  const legacyPass = process.env.INITIAL_ADMIN_PASSWORD;
+  if (legacyEmail && legacyPass && !ownerPass) {
+    const existsInList = accounts.some(
+      (a) => a.email.toLowerCase() === legacyEmail || (a.username && a.username === legacyEmail)
+    );
+    if (!existsInList) {
+      accounts.push({
+        id: randomUUID(),
+        email: legacyEmail,
+        name: "Owner",
+        role: "owner",
+        password: legacyPass,
+      });
+    }
+  }
+
+  return accounts;
+}
+
 export async function getAdminUserByEmailWithAuth(identifier: string): Promise<AdminUser | null> {
   const cleanId = identifier.toLowerCase().trim().replace(/^@/, "");
   const matches = (u: AdminUser) =>
@@ -647,22 +705,41 @@ export async function getAdminUserByEmailWithAuth(identifier: string): Promise<A
     (Boolean(u.username) && u.username!.toLowerCase() === cleanId);
 
   const users = await readData<AdminUser[]>("users", []);
-  if (users.length) return users.find(matches) ?? null;
+  const existing = users.find(matches);
+  if (existing) return existing;
 
-  // Only bootstrap a fresh installation with explicitly supplied credentials.
-  const email = process.env.INITIAL_ADMIN_EMAIL?.trim().toLowerCase();
-  const password = process.env.INITIAL_ADMIN_PASSWORD;
-  if (!email || cleanId !== email || !password) return null;
-  const { hash, salt } = hashPassword(password);
-  const now = new Date().toISOString();
-  const owner: AdminUser = {
-    id: randomUUID(), email, name: "Owner", role: "owner", isActive: true,
-    passwordHash: hash, salt, createdAt: now, updatedAt: now,
-  };
-  return mutateData<AdminUser[], AdminUser | null>("users", async () => [], rows => {
-    if (rows.length) return rows.find(matches) ?? null;
-    rows.push(owner);
-    return owner;
+  // Bootstrap accounts strictly from explicitly supplied environment variables.
+  // Once stored in users.json, existing records are never overwritten.
+  const envAccounts = getEnvBootstrapAccounts();
+  const matchesEnv = envAccounts.some(
+    (a) => a.email.toLowerCase() === cleanId || (Boolean(a.username) && a.username!.toLowerCase() === cleanId)
+  );
+  if (!matchesEnv) return null;
+
+  return mutateData<AdminUser[], AdminUser | null>("users", async () => [], (rows) => {
+    const now = new Date().toISOString();
+    for (const candidate of envAccounts) {
+      const alreadyExists = rows.some(
+        (u) =>
+          u.email.toLowerCase() === candidate.email.toLowerCase() ||
+          (candidate.username && u.username?.toLowerCase() === candidate.username.toLowerCase())
+      );
+      if (alreadyExists) continue;
+      const { hash, salt } = hashPassword(candidate.password);
+      rows.push({
+        id: candidate.id,
+        ...(candidate.username ? { username: candidate.username } : {}),
+        email: candidate.email,
+        name: candidate.name,
+        role: candidate.role,
+        isActive: true,
+        passwordHash: hash,
+        salt,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+    return rows.find(matches) ?? null;
   });
 }
 

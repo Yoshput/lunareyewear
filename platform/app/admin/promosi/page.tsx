@@ -10,6 +10,9 @@ export default async function AdminPromosPage() {
   if (!session) {
     redirect("/admin/login");
   }
+  if (session.user.role === "marketplace_cs") {
+    redirect("/admin/marketplace");
+  }
 
   const [promos, settings] = await Promise.all([
     getPromos(),
