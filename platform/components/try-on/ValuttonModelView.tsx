@@ -7,6 +7,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { createValuttonModel, disposeValuttonModel } from "@/lib/valuttonGeometry";
+import { lensFinish } from "@/lib/tryOnMaterials";
+import { studioLight } from "@/lib/tryOnLight";
 import type { ValuttonFrame } from "@/lib/valutton";
 import { findPremiumFrame } from "@/lib/premiumCollection";
 
@@ -126,16 +128,21 @@ const ValuttonModelView = forwardRef<
             return;
           }
           valuttonModel = gltf.scene;
-          // Keep the exported finish and the full length of each temple.
+          // A GLB can share one material across both lenses. Each reflection
+          // needs the bounds of its own mesh, even when the texture is shared.
+          const light = studioLight();
           gltf.scene.traverse((obj) => {
-            if (!(obj instanceof THREE.Mesh)) return;
-            const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
-            for (const material of materials) {
-              if (/^Lens_/i.test(obj.name)) {
-                material.depthWrite = false;
-                material.side = THREE.FrontSide;
+            if (!(obj instanceof THREE.Mesh) || !/^Lens_/i.test(obj.name)) return;
+            const finish = (source: THREE.Material) => {
+              const material = source.clone();
+              if (material instanceof THREE.MeshStandardMaterial && /^(Optical glass|Sun lens)$/.test(material.name)) {
+                lensFinish(material, obj, gltf.scene.userData, light, material.name === "Sun lens");
               }
-            }
+              material.depthWrite = false;
+              material.side = THREE.FrontSide;
+              return material;
+            };
+            obj.material = Array.isArray(obj.material) ? obj.material.map(finish) : finish(obj.material);
           });
 
           const box = new THREE.Box3().setFromObject(gltf.scene);
@@ -164,6 +171,16 @@ const ValuttonModelView = forwardRef<
             return;
           }
           valuttonModel = result;
+          const reflectionLight = studioLight();
+          result.traverse(mesh => {
+            if (mesh instanceof THREE.Mesh && /^Lens_(left|right)$/.test(mesh.name)
+                && mesh.material instanceof THREE.MeshStandardMaterial) {
+              // Valutton builds a separate material for each lens. Keep the rear visible on rotation.
+              lensFinish(mesh.material, mesh, result.userData, reflectionLight);
+              mesh.material.side = THREE.DoubleSide;
+              mesh.material.forceSinglePass = true;
+            }
+          });
           scene.add(result);
           setStatus("");
         })

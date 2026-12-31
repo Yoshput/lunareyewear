@@ -138,7 +138,22 @@ try {
         }
         const bridge = only(/^(Frame|Edge)$/,true);
         const rim = only(/^(Frame|Edge)$/);
-        const lenses = [only(/^Lens_left/), only(/^Lens_right/)];
+        const lenses = [/^Lens_left/, /^Lens_right/].map(pattern => {
+          const pixels = only(pattern);
+          if (name === "cateye-pastel" && yaw === 0) {
+            const lens = ctx.getImageData(0,0,W,H).data;
+            let clear = 0, glints = 0, opaque = 0;
+            for (let i = 3; i < lens.length; i += 4) {
+              if (lens[i] > 6 && lens[i] < 38) clear++;
+              if (lens[i] >= 55) glints++;
+              if (lens[i] > 160) opaque++;
+            }
+            if (clear < pixels * .62 || glints > pixels * .08 || opaque > pixels * .01)
+              throw Error("Expected visible lens material with a soft edge " +
+                JSON.stringify({pattern: String(pattern),clear,glints,opaque,pixels}));
+          }
+          return pixels;
+        });
         const hinges = [only(/^Hinge_left/), only(/^Hinge_right/)];
         const pads = only(/^Pad_/);
         const clipped = [only(/^(Temple|Core|Sleeve)_left/), only(/^(Temple|Core|Sleeve)_right/)];

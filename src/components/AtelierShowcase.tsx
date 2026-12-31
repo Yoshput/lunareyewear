@@ -16,15 +16,17 @@ interface AtelierPhoto {
   subEn: string;
   altId: string;
   altEn: string;
-  featured?: boolean;
-  portrait?: boolean;
 }
 
 const TABS: Array<{ id: AtelierTab; labelId: string; labelEn: string }> = [
   { id: "space", labelId: "Ruang Toko", labelEn: "Store Space" },
   { id: "exam", labelId: "Ruang Cek Mata", labelEn: "Eye Exam Room" },
   { id: "lab", labelId: "Lab Faset Lensa", labelEn: "Lens Edging Lab" },
-  { id: "lookbook", labelId: "Display & Lookbook", labelEn: "Display & Lookbook" },
+  {
+    id: "lookbook",
+    labelId: "Display & Lookbook",
+    labelEn: "Display & Lookbook",
+  },
 ];
 
 const PHOTOS_BY_TAB: Record<AtelierTab, AtelierPhoto[]> = {
@@ -39,8 +41,8 @@ const PHOTOS_BY_TAB: Record<AtelierTab, AtelierPhoto[]> = {
       subId: "Suasana terang dengan meja island & langit-langit reflektor",
       subEn: "Bright interior with island table and reflector ceiling",
       altId: "Interior utama Lunar Eyewear dengan meja island dan neon biru",
-      altEn: "Lunar Eyewear main gallery interior with island table and blue neon sign",
-      featured: true,
+      altEn:
+        "Lunar Eyewear main gallery interior with island table and blue neon sign",
     },
     {
       id: "store-island",
@@ -59,8 +61,8 @@ const PHOTOS_BY_TAB: Record<AtelierTab, AtelierPhoto[]> = {
       src: "/images/atelier/store-neon.webp",
       w: 1080,
       h: 810,
-      titleId: "Identitas Lunar",
-      titleEn: "Lunar Signature",
+      titleId: "Signature Neon",
+      titleEn: "Signature Neon",
       subId: "Dinding neon biru langit khas galeri",
       subEn: "Signature sky-blue neon concrete wall",
       altId: "Logo neon Lunar Eyewear pada dinding beton biru",
@@ -83,7 +85,7 @@ const PHOTOS_BY_TAB: Record<AtelierTab, AtelierPhoto[]> = {
       src: "/images/atelier/store-lounge.webp",
       w: 1080,
       h: 810,
-      titleId: "Ruang Tunggu Nyaman",
+      titleId: "Ruang Tunggu",
       titleEn: "Waiting Lounge",
       subId: "Bangku santai ber-AC selama pemeriksaan & faset",
       subEn: "Air-conditioned lounge during eye check and edging",
@@ -94,23 +96,22 @@ const PHOTOS_BY_TAB: Record<AtelierTab, AtelierPhoto[]> = {
   exam: [
     {
       id: "exam-autorefractor",
-      src: "/images/atelier/exam-autorefractor.webp",
-      w: 840,
-      h: 1050,
+      src: "/images/atelier/exam-autorefractor-studio.webp",
+      w: 614,
+      h: 768,
       titleId: "Autorefraktor FA-6000A",
       titleEn: "FA-6000A Autorefractor",
       subId: "Pengukuran refraksi komputerisasi cepat & akurat",
       subEn: "Fast and accurate computerized refraction check",
-      altId: "Alat autorefraktor komputerisasi FA-6000A di ruang cek mata Lunar Eyewear",
+      altId:
+        "Alat autorefraktor komputerisasi FA-6000A di ruang cek mata Lunar Eyewear",
       altEn: "FA-6000A computerized autorefractor in Lunar Eyewear exam room",
-      featured: true,
-      portrait: true,
     },
     {
       id: "exam-snellen",
-      src: "/images/atelier/exam-snellen.webp",
-      w: 1080,
-      h: 810,
+      src: "/images/atelier/exam-snellen-studio.webp",
+      w: 1024,
+      h: 768,
       titleId: "Chart Digital Lunar",
       titleEn: "Lunar Digital Chart",
       subId: "Layar pemeriksaan tajam untuk uji jarak baca & jauh",
@@ -120,9 +121,9 @@ const PHOTOS_BY_TAB: Record<AtelierTab, AtelierPhoto[]> = {
     },
     {
       id: "exam-triallens",
-      src: "/images/atelier/exam-triallens.webp",
-      w: 1080,
-      h: 810,
+      src: "/images/atelier/exam-triallens-studio.webp",
+      w: 1024,
+      h: 768,
       titleId: "Trial Lens Kit Lengkap",
       titleEn: "Full Trial Lens Kit",
       subId: "Verifikasi ukuran minus, plus & silinder langsung di mata",
@@ -146,34 +147,36 @@ const PHOTOS_BY_TAB: Record<AtelierTab, AtelierPhoto[]> = {
   lab: [
     {
       id: "lab-auto-edger",
-      src: "/images/atelier/lab-auto-edger.webp",
-      w: 1120,
-      h: 840,
+      src: "/images/atelier/lab-auto-edger-studio.webp",
+      w: 1024,
+      h: 768,
       titleId: "Lensmeter Digital & Faset Otomatis",
       titleEn: "Digital Lensmeter & Auto Edger",
       subId: "Kalibrasi titik fokus & pemotongan lensa presisi di tempat",
       subEn: "Optical center calibration and precision in-house lens cutting",
-      altId: "Lensmeter digital layar biru JD-2600D bersama mesin faset otomatis di laboratorium Lunar Eyewear",
-      altEn: "JD-2600D digital lensmeter alongside automatic lens edger at Lunar Eyewear lab",
-      featured: true,
+      altId:
+        "Lensmeter digital layar biru JD-2600D bersama mesin faset otomatis di laboratorium Lunar Eyewear",
+      altEn:
+        "JD-2600D digital lensmeter alongside automatic lens edger at Lunar Eyewear lab",
     },
     {
       id: "lab-sxj100",
-      src: "/images/atelier/lab-sxj100.webp",
-      w: 1000,
-      h: 750,
+      src: "/images/atelier/lab-sxj100-studio.webp",
+      w: 1024,
+      h: 768,
       titleId: "Mesin Faset Otomatis SXJ-100",
       titleEn: "SXJ-100 Auto Lens Edger",
       subId: "Finishing tepi lensa halus dan presisi tinggi",
       subEn: "Smooth bevel finishing with tight frame tolerances",
-      altId: "Mesin faset lensa otomatis SXJ-100 di ruang laboratorium Lunar Eyewear",
+      altId:
+        "Mesin faset lensa otomatis SXJ-100 di ruang laboratorium Lunar Eyewear",
       altEn: "SXJ-100 automatic lens edging machine inside Lunar Eyewear lab",
     },
     {
       id: "lab-semi-auto",
-      src: "/images/atelier/lab-semi-auto.webp",
-      w: 1000,
-      h: 750,
+      src: "/images/atelier/lab-semi-auto-studio.webp",
+      w: 1024,
+      h: 768,
       titleId: "Tracer & Faset Semi Otomatis",
       titleEn: "Tracer & Semi-Auto Edger",
       subId: "Penyesuaian detail untuk frame khusus & rimless",
@@ -194,7 +197,6 @@ const PHOTOS_BY_TAB: Record<AtelierTab, AtelierPhoto[]> = {
       subEn: "Lightweight silhouette for daily wear",
       altId: "Amanda mengenakan kacamata koleksi optik Lunar Eyewear",
       altEn: "Amanda wearing an optical frame from Lunar Eyewear",
-      portrait: true,
     },
     {
       id: "look-amanda-2",
@@ -207,7 +209,6 @@ const PHOTOS_BY_TAB: Record<AtelierTab, AtelierPhoto[]> = {
       subEn: "Modern dark frame with clean definition",
       altId: "Amanda berpose mengenakan frame gelap Lunar Eyewear",
       altEn: "Amanda posing in a dark optical frame from Lunar Eyewear",
-      portrait: true,
     },
     {
       id: "look-amanda-3",
@@ -220,7 +221,6 @@ const PHOTOS_BY_TAB: Record<AtelierTab, AtelierPhoto[]> = {
       subEn: "Defined shape for casual and office looks",
       altId: "Amanda mengenakan frame hitam tegas koleksi Lunar Eyewear",
       altEn: "Amanda wearing a bold black optical frame from Lunar Eyewear",
-      portrait: true,
     },
     {
       id: "display-flatlay",
@@ -243,7 +243,8 @@ const PHOTOS_BY_TAB: Record<AtelierTab, AtelierPhoto[]> = {
       titleEn: "Full Collection Wall",
       subId: "Acetate, steel, men & women series",
       subEn: "Acetate, steel, men and women series",
-      altId: "Dinding display koleksi acetate dan steel backlit di Lunar Eyewear",
+      altId:
+        "Dinding display koleksi acetate dan steel backlit di Lunar Eyewear",
       altEn: "Backlit acetate and steel eyewear display wall at Lunar Eyewear",
     },
     {
@@ -270,35 +271,94 @@ export default function AtelierShowcase() {
   const photos = PHOTOS_BY_TAB[activeTab];
   const activePhoto = lightboxIdx !== null ? photos[lightboxIdx] : null;
 
+  const [originalId, setOriginalId] = useState<string | null>(null);
+
+  const cards = photos.map((photo, idx) => (
+    <button
+      key={photo.id}
+      type="button"
+      className="atelier-card"
+      onClick={() => {
+        setOriginalId(null);
+        setLightboxIdx(idx);
+      }}
+      aria-label={
+        isEn ? `Enlarge ${photo.titleEn}` : `Perbesar ${photo.titleId}`
+      }
+    >
+      <div className="atelier-card-media">
+        <img
+          src={photo.src}
+          alt={isEn ? photo.altEn : photo.altId}
+          width={photo.w}
+          height={photo.h}
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <div className="atelier-card-meta">
+        <span className="atelier-card-zoom" aria-hidden="true">
+          <Maximize2 size={14} />
+        </span>
+        <strong>{isEn ? photo.titleEn : photo.titleId}</strong>
+        <span>{isEn ? photo.subEn : photo.subId}</span>
+      </div>
+    </button>
+  ));
+
+  function selectTab(tab: AtelierTab) {
+    if (activeTab === tab) return;
+    setActiveTab(tab);
+    setLightboxIdx(null);
+  }
+
   return (
-    <section id="atelier" className="atelier-section section">
+    <section
+      id="atelier"
+      className="atelier-section section"
+      aria-labelledby="atelier-title"
+    >
       <div className="atelier-head">
         <div>
-          <h2>
-            {isEn ? "Space, craft, and precision." : "Ruang, alat, dan presisi."}
+          <h2 id="atelier-title">
+            {isEn
+              ? "Space, craft, and precision."
+              : "Ruang, alat, dan presisi."}
           </h2>
           <p>
             {isEn
-              ? "Step inside our gallery, computerized exam room, and in-house edging lab."
-              : "Lihat langsung galeri display, ruang pemeriksaan komputerisasi, dan laboratorium faset lensa kami."}
+              ? "Explore the gallery, eye exam room and in-house lens lab."
+              : "Jelajahi galeri, ruang cek mata, dan lab faset lensa kami."}
           </p>
         </div>
-
         <div
           className="atelier-tabs"
           role="tablist"
-          aria-label={isEn ? "Gallery categories" : "Kategori dokumentasi Lunar"}
+          aria-label={isEn ? "Gallery categories" : "Kategori galeri"}
         >
-          {TABS.map((tab) => (
+          {TABS.map((tab, idx) => (
             <button
               key={tab.id}
               type="button"
               role="tab"
+              id={`tab-${tab.id}`}
+              aria-controls="atelier-panel"
               aria-selected={activeTab === tab.id}
-              className={"atelier-tab" + (activeTab === tab.id ? " active" : "")}
-              onClick={() => {
-                setActiveTab(tab.id);
-                setLightboxIdx(null);
+              tabIndex={activeTab === tab.id ? 0 : -1}
+              className="atelier-tab"
+              onClick={() => selectTab(tab.id)}
+              onKeyDown={(event) => {
+                const next = {
+                  ArrowRight: idx + 1,
+                  ArrowLeft: idx - 1,
+                  Home: 0,
+                  End: TABS.length - 1,
+                }[event.key];
+                if (next === undefined) return;
+                event.preventDefault();
+                const id = TABS[(next + TABS.length) % TABS.length].id;
+                selectTab(id);
+                document.getElementById(`tab-${id}`)?.focus();
               }}
             >
               {isEn ? tab.labelEn : tab.labelId}
@@ -306,47 +366,12 @@ export default function AtelierShowcase() {
           ))}
         </div>
       </div>
-
       <div
-        className={`atelier-grid atelier-grid-${activeTab}`}
+        id="atelier-panel"
         role="tabpanel"
-        aria-label={
-          isEn
-            ? TABS.find((t) => t.id === activeTab)?.labelEn
-            : TABS.find((t) => t.id === activeTab)?.labelId
-        }
+        aria-labelledby={`tab-${activeTab}`}
       >
-        {photos.map((photo, idx) => (
-          <button
-            key={photo.id}
-            type="button"
-            className={
-              "atelier-card" +
-              (photo.featured ? " is-featured" : "") +
-              (photo.portrait ? " is-portrait" : "")
-            }
-            onClick={() => setLightboxIdx(idx)}
-            aria-label={isEn ? `Enlarge ${photo.titleEn}` : `Perbesar ${photo.titleId}`}
-          >
-            <div className="atelier-card-media">
-              <img
-                src={photo.src}
-                alt={isEn ? photo.altEn : photo.altId}
-                width={photo.w}
-                height={photo.h}
-                loading="lazy"
-                decoding="async"
-              />
-              <span className="atelier-card-zoom" aria-hidden="true">
-                <Maximize2 size={14} />
-              </span>
-            </div>
-            <div className="atelier-card-meta">
-              <strong>{isEn ? photo.titleEn : photo.titleId}</strong>
-              <span>{isEn ? photo.subEn : photo.subId}</span>
-            </div>
-          </button>
-        ))}
+        <div className={`atelier-grid atelier-grid-${activeTab}`}>{cards}</div>
       </div>
 
       {activePhoto && lightboxIdx !== null && (
@@ -356,19 +381,49 @@ export default function AtelierShowcase() {
         >
           <img
             className="store-lightbox-image"
-            src={activePhoto.src}
+            src={
+              originalId === activePhoto.id
+                ? activePhoto.src.replace("-studio.webp", ".webp")
+                : activePhoto.src
+            }
+            width={activePhoto.w}
+            height={activePhoto.h}
+            loading="lazy"
+            decoding="async"
             alt={isEn ? activePhoto.altEn : activePhoto.altId}
           />
           <p className="atelier-lightbox-sub">
             {isEn ? activePhoto.subEn : activePhoto.subId}
           </p>
+          {activePhoto.src.endsWith("-studio.webp") && (
+            <button
+              type="button"
+              className="atelier-original"
+              aria-pressed={originalId === activePhoto.id}
+              onClick={() =>
+                setOriginalId(
+                  originalId === activePhoto.id ? null : activePhoto.id,
+                )
+              }
+            >
+              {originalId === activePhoto.id
+                ? isEn
+                  ? "View studio retouch"
+                  : "Lihat hasil retus"
+                : isEn
+                  ? "View original photo"
+                  : "Lihat foto asli"}
+            </button>
+          )}
           <div className="gallery-navigation">
             <button
               type="button"
               className="icon-button"
               aria-label={isEn ? "Previous photo" : "Foto sebelumnya"}
               onClick={() =>
-                setLightboxIdx((lightboxIdx + photos.length - 1) % photos.length)
+                setLightboxIdx(
+                  (lightboxIdx + photos.length - 1) % photos.length,
+                )
               }
             >
               <ChevronLeft />

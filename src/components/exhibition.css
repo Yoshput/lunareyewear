@@ -1,0 +1,928 @@
+/* The eight lunar phases also work as direct gallery navigation. */
+[data-gallery="1"] .sky-live {
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    #1c4f99,
+    #091c40 51%,
+    #050f26 88%
+  );
+  color: white;
+}
+[data-gallery="1"] .sky-heading p,
+[data-gallery="1"] .flow-controls a span {
+  color: #c3d5ef;
+}
+[data-gallery="1"] .gallery-picker button {
+  background: #122545;
+  border-color: #385175;
+  color: #deeaff;
+}
+[data-gallery="1"] .gallery-picker button[aria-pressed="true"] {
+  background: white;
+  color: #0a2044;
+}
+[data-gallery="1"] .lunar-flow {
+  color: white;
+  --card: min(29vw, 40svh, 430px);
+}
+[data-gallery="1"] .flow-photo {
+  width: 100%;
+  position: relative;
+  isolation: isolate;
+  cursor: zoom-in;
+  border-radius: 50%;
+  background: #143568;
+  border: 1px solid #91baf0;
+  box-shadow:
+    0 8px 42px #030f24aa,
+    0 0 25px #8fc1ff22;
+}
+[data-gallery="1"] .flow-photo img {
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+[data-gallery="1"] .flow-controls button {
+  background: #ffffff0a;
+  border-color: #527098;
+}
+[data-gallery="1"] .flow-controls button:hover {
+  background: #145eff;
+}
+[data-gallery="1"] .flow-controls strong svg {
+  color: #74afff;
+}
+[data-gallery="1"] .sky-orbit {
+  border-color: #98c1ff4d;
+}
+[data-gallery="1"] .flow-rail {
+  padding-block: clamp(12px, 3svh, 32px);
+}
+.phase-picker {
+  display: flex;
+  justify-content: center;
+  margin: 0 auto 22px;
+  width: min(830px, 96%);
+}
+.phase-picker button {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 9px;
+  font:
+    500 12px/1.3 Inter,
+    sans-serif;
+  color: white;
+  min-width: 0;
+  padding: 8px 0;
+}
+.phase-picker svg {
+  width: clamp(26px, 5.6vw, 44px);
+  height: auto;
+  transition: transform 0.3s;
+}
+.phase-picker button:hover svg {
+  transform: scale(1.1);
+}
+.phase-picker [aria-pressed="true"] svg {
+  filter: drop-shadow(0 0 8px #50aaff);
+  outline: 1px solid #79baff;
+  outline-offset: 4px;
+  border-radius: 50%;
+}
+.phase-picker span {
+  color: #c5d7f5;
+}
+.phase-picker [aria-pressed="true"] span {
+  color: white;
+}
+@media (max-width: 700px) {
+  [data-gallery="1"] .lunar-flow {
+    --card: min(67vw, 36svh);
+  }
+  .gallery-picker {
+    max-width: 320px;
+    margin-inline: auto;
+  }
+  .gallery-picker button {
+    flex: 1 1 21%;
+    font-size: 11px;
+  }
+  .phase-picker span {
+    font-size: clamp(8px, 2.35vw, 10px);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .phase-picker {
+    margin-bottom: 12px;
+  }
+}
+
+/* Perspective and camera travel share a 1100 x 930 coordinate system. */
+.sky-gallery-track.sky-moving[data-gallery="6"] {
+  --head: 84px;
+  height: max(470svh, 2450px);
+  view-timeline: --walk block;
+  /* Keep the scroll range aligned with the sticky room as mobile toolbars collapse. */
+  view-timeline-inset: var(--head) calc(100% - 100svh);
+  scroll-margin-top: var(--head);
+  background: #07172d;
+}
+[data-gallery="6"] .sky-live {
+  position: sticky;
+  top: var(--head);
+  height: calc(100svh - var(--head));
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  background: #f5f8ff;
+}
+[data-gallery="6"] .sky-live .sky-heading:has(.gallery-picker) {
+  padding-block: clamp(12px, 2.2vh, 28px);
+}
+[data-gallery="6"] .gallery-picker {
+  margin-top: 12px;
+}
+.museum-view {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+  background: linear-gradient(#14254a, #6097df 48%, #112950);
+  color: white;
+}
+.museum-world {
+  --ceiling-y: -470px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-style: preserve-3d;
+}
+.museum-world > * {
+  position: absolute;
+  margin: 0;
+}
+
+.museum-floor {
+  width: 1120px;
+  height: 6400px;
+  left: -560px;
+  top: -3200px;
+  transform: translate3d(0, 400px, -2000px) rotateX(90deg);
+  background:
+    linear-gradient(
+      90deg,
+      transparent calc(50% - 219px),
+      #8bc3ff calc(50% - 218px),
+      white calc(50% - 217px),
+      transparent calc(50% - 215px),
+      transparent calc(50% + 215px),
+      white calc(50% + 217px),
+      #8bc3ff calc(50% + 218px),
+      transparent calc(50% + 219px)
+    ),
+    repeating-linear-gradient(
+      0deg,
+      #14254230 0 1px,
+      #fff4 1px 2px,
+      transparent 2px 248px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      #16294740 0 1px,
+      #fff5 1px 2px,
+      transparent 2px 250px
+    ),
+    radial-gradient(ellipse at center, #d8e5f8, transparent 68%) center/1000px
+      990px,
+    linear-gradient(
+      90deg,
+      #182e4c 0%,
+      #647c99 18%,
+      #b4c5d8 50%,
+      #647c99 82%,
+      #182e4c 100%
+    );
+}
+.museum-floor.ceiling {
+  transform: translate3d(0, var(--ceiling-y), -2000px) rotateX(90deg);
+  background:
+    linear-gradient(
+      90deg,
+      transparent calc(50% - 138px),
+      #b3dafe calc(50% - 126px),
+      #fafdff calc(50% - 122px),
+      #304665 calc(50% - 119px),
+      #0a1a32 calc(50% - 114px),
+      #0a1a32 calc(50% + 114px),
+      #304665 calc(50% + 119px),
+      #fafdff calc(50% + 122px),
+      #b3dafe calc(50% + 126px),
+      transparent calc(50% + 138px)
+    ),
+    repeating-linear-gradient(
+      0deg,
+      #101c2e 0 6px,
+      #586b83 7px,
+      #25364c 10px,
+      #192a40 28px
+    );
+}
+.museum-wall {
+  width: 6100px;
+  height: 880px;
+  left: -3050px;
+  top: -475px;
+  background:
+    linear-gradient(
+      0deg,
+      #132844 0 10px,
+      #b4dbff 11px 13px,
+      #2d4260 14px 38px,
+      transparent 40px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      #0c182748 0 2px,
+      #ffffff10 3px 5px,
+      transparent 6px 31px
+    ),
+    radial-gradient(ellipse at 50% 0%, #c1d5ea, #506883 45%, #1a304e 85%)
+      center/990px 100%;
+}
+.museum-gate {
+  pointer-events: none;
+  width: 830px;
+  height: 810px;
+  top: -410px;
+  left: -415px;
+  border-radius: 415px 415px 0 0;
+  border: 16px solid #edfaff;
+  border-bottom: none;
+  box-shadow:
+    inset 0 0 48px #4bafff,
+    0 0 30px #97deff,
+    0 0 0 33px #145cc0,
+    0 0 0 36px #a3caff,
+    0 0 0 68px #112c5b,
+    0 0 0 70px #628dd0,
+    0 0 0 101px #0c234a,
+    0 0 0 103px #42679b,
+    0 0 0 140px #081938,
+    0 0 0 142px #284b85,
+    0 0 0 180px #07162e;
+}
+.museum-gate span {
+  display: inline-block;
+  margin-top: 46px;
+  font:
+    600 27px Inter,
+    sans-serif;
+  letter-spacing: 10px;
+  text-indent: 10px;
+  text-shadow: 0 1px 9px #003079;
+}
+.museum-end {
+  width: 1100px;
+  height: 890px;
+  top: -480px;
+  left: -550px;
+  transform: translateZ(-4750px);
+  display: grid;
+  place-items: center;
+  background: radial-gradient(#91d8ff, #2253a6 60%, #0d2147);
+}
+.museum-end img {
+  width: 640px;
+  height: 640px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow:
+    0 0 0 8px white,
+    0 0 80px #ceeaff;
+}
+.museum-caption {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 72px 8px 24px;
+  background: linear-gradient(transparent, #06132be8);
+  font:
+    500 clamp(11px, 1vw, 14px) Inter,
+    sans-serif;
+}
+.museum-caption a {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 12px;
+  color: #b7deff;
+}
+.museum-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  transform-origin: left;
+  background: #ff8848;
+}
+@media (max-width: 1023px) {
+  .sky-gallery-track.sky-moving[data-gallery="6"] {
+    --head: 74px;
+  }
+}
+@media (max-height: 540px) {
+  [data-gallery="6"] .sky-heading h2 {
+    display: none;
+  }
+  [data-gallery="6"] .gallery-picker {
+    margin: 0;
+  }
+  .museum-caption {
+    padding: 20px 4px 10px;
+  }
+}
+
+.moon-shadow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: #020c21;
+  opacity: 0.89;
+  filter: blur(clamp(3px, 0.54vw, 9px));
+  transform-origin: center;
+  animation: moonlight 4.8s ease-in-out infinite alternate;
+}
+[data-phase="0"] .moon-shadow {
+  opacity: 0.82;
+  animation: none;
+}
+[data-gallery="1"] .flow-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    transparent 58%,
+    #1160c71a 68%,
+    #d8efff7a 72%
+  );
+  box-shadow: inset 0 0 12px #89caff4d;
+}
+@keyframes moonlight {
+  from {
+    opacity: 0.92;
+    transform: scaleX(1.025);
+  }
+  to {
+    opacity: 0.82;
+    transform: scaleX(0.94);
+  }
+}
+.orbit-original img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 64svh;
+  object-fit: contain;
+}
+@media (max-width: 480px) {
+  .museum-caption {
+    flex-wrap: wrap;
+    padding-inline: 10px 52px;
+    row-gap: 5px;
+  }
+  .museum-caption a {
+    margin-left: 0;
+  }
+}
+
+/* Freestanding, suspended and wall-mounted prints in the same 3D space. */
+.museum-bay,
+.museum-mount,
+.museum-base,
+.museum-light,
+.museum-partition {
+  transform-style: preserve-3d;
+}
+.museum-bay {
+  --print-width: 480px;
+  --print-height: 360px;
+}
+.museum-bay.tall {
+  --print-width: 348px;
+  --print-height: 435px;
+}
+.museum-bay > *,
+.museum-mount > *,
+.museum-base span,
+.museum-light i {
+  position: absolute;
+}
+.museum-partition {
+  width: 640px;
+  height: calc(400px - var(--ceiling-y));
+  top: var(--ceiling-y);
+  left: -320px;
+  transform: translateZ(-16px);
+  background:
+    linear-gradient(
+      0deg,
+      #16263b 0 20px,
+      #91c5ec 22px 24px,
+      #526475 25px 37px,
+      transparent 38px
+    ),
+    radial-gradient(ellipse at 50% 20%, #fffefa, #f3f3ee 29%, transparent 65%),
+    linear-gradient(90deg, #8190a2, #cdd5de 12%, #b2bdcf 88%, #8795a9);
+  box-shadow: inset 0 6px 32px #0821404d;
+}
+.museum-partition i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 8%,
+    #fffd 8.1%,
+    #29334838 8.4%,
+    transparent 8.5% 91.5%,
+    #fff9 91.6%,
+    #28354c38 91.9%,
+    transparent 92%
+  );
+}
+.museum-partition::before,
+.museum-partition::after,
+.museum-base::before,
+.museum-base::after,
+.museum-art::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: linear-gradient(#6c7e99, #273853);
+}
+.museum-partition::before,
+.museum-base::before {
+  left: 0;
+  transform-origin: left;
+  transform: rotateY(90deg);
+}
+.museum-partition::after,
+.museum-base::after {
+  right: 0;
+  transform-origin: right;
+  transform: rotateY(-90deg);
+}
+.museum-partition::before,
+.museum-partition::after {
+  width: 90px;
+}
+.museum-contact {
+  width: 700px;
+  height: 520px;
+  left: -350px;
+  top: 139px;
+  background: radial-gradient(
+    ellipse closest-side,
+    #0a1932de,
+    #0d1d375c 48%,
+    transparent
+  );
+  transform: rotateX(90deg);
+}
+.suspended .museum-contact {
+  opacity: 0.45;
+}
+.museum-mount > i {
+  left: -135px;
+  width: 16px;
+  top: 0;
+  height: 370px;
+  background: linear-gradient(
+    90deg,
+    #0c1e36,
+    #93a5b6 30%,
+    #f1f7ff 48%,
+    #273851 68%,
+    #09172f
+  );
+  transform: translateZ(-10px);
+}
+.museum-mount > i + i {
+  left: 119px;
+}
+.museum-base {
+  width: 412px;
+  height: 72px;
+  left: 0;
+  top: 328px;
+  transform: translate3d(-50%, 0, 68px);
+  background: linear-gradient(
+    #8299b3,
+    #162841 6%,
+    #0d1e34 72%,
+    #3587fa 73%,
+    #aeecff 77%,
+    #18589d 82%,
+    #081935 88%
+  );
+}
+.museum-base::before,
+.museum-base::after {
+  width: 156px;
+  background: linear-gradient(#324763, #071425 72%, #679ed8 77%, #0a192d 82%);
+}
+.museum-base span {
+  inset: 0 0 auto;
+  height: 156px;
+  transform-origin: top;
+  transform: rotateX(-90deg);
+  background: linear-gradient(#7387a0, #30435a 62%, #0b1d35);
+}
+.suspended .museum-mount > i {
+  width: 5px;
+  height: calc(-1 * var(--ceiling-y));
+  top: var(--ceiling-y);
+  background: linear-gradient(90deg, #19273a, #ecf8ff, #425775);
+}
+.suspended .museum-mount > i::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -10px;
+  width: 25px;
+  height: 18px;
+  background: linear-gradient(90deg, #15243a, #b3c3d7 35%, #162940 90%);
+  border-top: 5px solid #0c1827;
+  border-radius: 0 0 7px 7px;
+}
+/* The canopy sits parallel to the ceiling, with the hinge just below it.
+   Counter-rotate the fitting in the bay so the lamp faces the aisle. */
+.museum-light {
+  top: var(--ceiling-y);
+  left: 0;
+  width: 0;
+  height: 0;
+}
+.museum-socket {
+  position: absolute;
+  width: 90px;
+  height: 90px;
+  left: -45px;
+  top: -45px;
+  border-radius: 50%;
+  transform: translateY(3px) rotateX(90deg);
+  background: radial-gradient(
+    circle,
+    #08111e 55%,
+    #405269 58%,
+    #101c2c 64%,
+    #061321 66%
+  );
+  box-shadow: 0 0 12px 6px #020916ba;
+}
+.museum-light::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -35px;
+  width: 70px;
+  height: 15px;
+  border-radius: 15% 15% 48% 48%;
+  background: linear-gradient(
+    90deg,
+    #061222,
+    #51627a 25%,
+    #172638 60%,
+    #050d1a
+  );
+  border-bottom: 2px solid #77899a;
+}
+.museum-light i {
+  width: 54px;
+  height: 68px;
+  top: 33px;
+  left: -27px;
+  transform-origin: 50% -8px;
+  transform: rotate(17deg);
+  border-radius: 10px 10px 45% 45% / 8px 8px 12px 12px;
+  background:
+    linear-gradient(
+      #0c1928a1,
+      transparent 26%,
+      transparent 75%,
+      #030f20 79%,
+      #66829c 82%,
+      transparent 84%
+    ),
+    linear-gradient(
+      90deg,
+      #081423,
+      #405873 24%,
+      #24364b 45%,
+      #0a1421 88%,
+      #293b56
+    );
+}
+.museum-light i::after {
+  content: "";
+  position: absolute;
+  top: -23px;
+  left: 17px;
+  width: 20px;
+  height: 25px;
+  background:
+    radial-gradient(
+      circle at 50% 60%,
+      #1e2b3c 2px,
+      #a1afc1 3px,
+      #425670 5px,
+      #112133 7px,
+      transparent 8px
+    ),
+    linear-gradient(90deg, #0b1726, #66758a 30%, #0a1526 85%);
+  border-radius: 3px;
+}
+.museum-light i::before {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: 4px;
+  width: 46px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fffef5;
+  box-shadow:
+    0 0 9px 3px #fff6cfca,
+    0 16px 44px 24px #fffae059;
+}
+.museum-light::after {
+  content: "";
+  position: absolute;
+  width: 368px;
+  height: 440px;
+  top: 25px;
+  left: -184px;
+  transform-origin: 50% 0;
+  transform: rotate(17deg) translateY(71px);
+  background: radial-gradient(ellipse at top, #fff6d059, transparent 68%);
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+  opacity: 0.52;
+}
+.museum-art {
+  cursor: zoom-in;
+  top: -27px;
+  left: 0;
+  transform: translate(-50%, -50%);
+  width: var(--print-width);
+  height: var(--print-height);
+  padding: 14px;
+  background: linear-gradient(135deg, #fffef7, #dee5ef);
+  border: 8px solid #111d2f;
+  outline: 2px solid #9cadbd;
+  box-shadow:
+    0 9px 0 #071326,
+    0 20px 30px #04102166;
+}
+.wall .museum-art {
+  box-shadow:
+    0 7px 0 #1b2534,
+    0 20px 22px #0a1b3070,
+    0 0 50px #081a3436;
+}
+.suspended .museum-art {
+  border-color: #c5d4e7;
+  outline-color: #182b45;
+  padding: 4px;
+  background: white;
+  box-shadow:
+    0 7px 0 #526980,
+    0 16px 42px #0a1a3755;
+}
+.museum-art img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.museum-art::before {
+  inset: 14px;
+  height: auto;
+  background: linear-gradient(
+      112deg,
+      transparent 28%,
+      #ffffff1a 42%,
+      #fff3 45%,
+      #ffffff0d 46%,
+      transparent 61%
+    )
+    center / 210% 100%;
+  box-shadow: inset 0 3px 8px #09163061;
+}
+.suspended .museum-art::before {
+  inset: 4px;
+}
+.museum-art:is(:hover, :focus-visible) {
+  outline: 5px solid #8ccaff;
+  box-shadow: 0 0 36px #77c1ff;
+}
+.museum-label {
+  top: calc(var(--print-height) / 2 + 7px);
+  left: 0;
+  width: max-content;
+  transform: translate3d(-50%, 0, 3px);
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 22px;
+  background: linear-gradient(110deg, #1e344f, #091627);
+  color: #fff;
+  font:
+    500 21px Inter,
+    sans-serif;
+  box-shadow:
+    0 3px 0 #75879a,
+    0 7px 10px #0e1b2b52;
+  pointer-events: none;
+}
+.museum-label span {
+  color: #ffb67a;
+  font-size: 16px;
+  letter-spacing: 2px;
+}
+.plinth .museum-label,
+.suspended .museum-label {
+  top: calc(var(--print-height) / 2 - 24px);
+}
+.museum-caption {
+  pointer-events: none;
+}
+.museum-caption a {
+  pointer-events: auto;
+}
+
+.museum-art,
+.museum-label {
+  backface-visibility: hidden;
+}
+.museum-light,
+.museum-contact,
+.museum-mount,
+.museum-partition {
+  pointer-events: none;
+}
+.museum-light i::before {
+  transition: box-shadow 0.6s ease;
+}
+.museum-bay:has(.museum-art:is(:hover, :focus-visible))
+  .museum-light
+  i::before {
+  box-shadow:
+    0 0 24px 10px #fff8d8e8,
+    0 14px 80px 60px #fff7bc96;
+}
+.museum-bay.plinth .museum-contact::before {
+  content: "";
+  position: absolute;
+  inset: 49% 19% 29%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #61c6ff99, transparent 71%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .museum-view.in-view .museum-light::after {
+    animation: lampGlow 5s ease-in-out infinite alternate;
+  }
+  .museum-view.in-view .museum-bay:nth-child(even) .museum-light::after {
+    animation-delay: -3s;
+  }
+  .museum-art {
+    transition:
+      box-shadow 0.4s,
+      outline-color 0.4s;
+  }
+}
+@keyframes lampGlow {
+  from {
+    opacity: 0.46;
+  }
+  to {
+    opacity: 0.82;
+  }
+}
+
+.museum-art picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.museum-end picture {
+  display: block;
+}
+.museum-bay[inert],
+.museum-gate[hidden] {
+  display: none;
+}
+.museum-view.in-view .museum-world {
+  will-change: transform;
+}
+.museum-native .museum-world,
+.museum-native .museum-progress {
+  animation: museumWalk 1s linear both;
+  animation-timeline: --walk;
+  animation-range: contain 0% contain 100%;
+}
+.museum-native .museum-progress {
+  animation-name: museumProgress;
+}
+@keyframes museumWalk {
+  from {
+    transform: scale3d(var(--scale), var(--scale), var(--scale)) translateZ(0px);
+  }
+  to {
+    transform: scale3d(var(--scale), var(--scale), var(--scale))
+      translateZ(var(--destination));
+  }
+}
+@keyframes museumProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (pointer: coarse), (max-width: 800px) {
+  .museum-view.in-view .museum-light::after {
+    animation: none;
+    opacity: 0.42;
+  }
+  .museum-bay .museum-art {
+    transition: none;
+  }
+  .museum-bay .museum-light i::before {
+    transition: none;
+  }
+  .museum-view .museum-art::before {
+    background-size: 130% 100%;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  [data-gallery="6"] .sky-live .sky-heading:has(.gallery-picker) {
+    width: 100%;
+    padding-block: 5px;
+  }
+  [data-gallery="6"] .sky-live .gallery-picker {
+    flex-wrap: nowrap;
+    max-width: none;
+    margin: 0;
+    gap: 3px;
+  }
+  [data-gallery="6"] .gallery-picker button {
+    flex: 0 1 auto;
+    padding: 7px clamp(5px, 1.4vw, 16px);
+  }
+}
+
+@media (max-width: 360px) {
+  .museum-caption {
+    padding: 44px 50px max(12px, env(safe-area-inset-bottom)) 8px;
+    gap: 4px;
+    font-size: 10px;
+  }
+  .museum-caption a {
+    padding-block: 8px;
+  }
+  [data-gallery="6"] .sky-live .sky-heading h2 {
+    font-size: clamp(20px, 6.6vw, 23px);
+  }
+}
+@media (pointer: fine) and (min-width: 801px) and (prefers-reduced-motion: no-preference) {
+  .museum-art {
+    overflow: hidden;
+  }
+  .museum-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      110deg,
+      transparent 35%,
+      #fff3 50%,
+      transparent 65%
+    );
+    transform: translateX(-100%);
+  }
+  .museum-art:is(:hover, :focus-visible)::after {
+    transform: translateX(100%);
+    transition: transform 0.9s ease;
+  }
+}

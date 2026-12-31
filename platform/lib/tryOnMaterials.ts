@@ -6,39 +6,61 @@ const isLens = (mesh: THREE.Mesh, material: THREE.Material) =>
   /lens|optical glass|glass_52|glass_glass|^glass$|fingerprint|material\.004|_cam/i.test(material.name) ||
   /^(object_41|object_45|object_8|johnny_glasses_cam_0)$/i.test(mesh.name);
 
-function lensFinish(mat: THREE.MeshStandardMaterial, tinted: boolean, light: THREE.Vector4) {
+// The video is behind an alpha canvas. Simulate the substrate and its
+// rolled edge without painting studio lights across the wearer's eyes.
+export function lensFinish(
+  mat: THREE.MeshStandardMaterial,
+  mesh: THREE.Mesh,
+  metadata: THREE.Group["userData"],
+  light: THREE.Vector4,
+  tinted = false,
+) {
+  if (mat instanceof THREE.MeshPhysicalMaterial) mat.transmission = 0;
   mat.side = THREE.FrontSide;
   mat.transparent = true;
   mat.depthWrite = false;
   mat.metalness = 0;
   mat.roughness = 0.17;
-  mat.envMapIntensity = 0.42;
-  mat.opacity = tinted ? 0.54 : 0.034;
-  if (!tinted) mat.color.setRGB(0.25, 0.31, 0.36);
+  mat.envMapIntensity = 0;
+  const density = Number(metadata.lens_density);
+  mat.opacity = tinted ? 0.47 : Number.isFinite(density) ? THREE.MathUtils.clamp(density, .05, .65) : .09;
+  if (!tinted) mat.color.setRGB(0.135, 0.21, 0.26).lerp(new THREE.Color(0.016, 0.027, 0.04), Math.min(1, (mat.opacity - .05) * 3));
   else if (mat.map) mat.color.setRGB(0.20, 0.21, 0.23);
   else mat.color.set("#252a32");
 
-  // A camera stream is behind the transparent WebGL canvas and cannot be
-  // sampled by Three's transmission pass. Use a soft reflection in view space.
+  const {geometry} = mesh;
+  if (!geometry.boundingBox) geometry.computeBoundingBox();
+  const box = geometry.boundingBox!;
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const bounds = new THREE.Vector4(center.x, center.y, 2 / Math.max(size.x, 1e-6), 2 / Math.max(size.y, 1e-6));
+  const reflection = metadata.lens_reflection;
+  const coating = Array.isArray(reflection) && reflection.length === 3 && reflection.every(Number.isFinite)
+    ? new THREE.Vector3().fromArray(reflection).clampScalar(0, 1)
+    : new THREE.Vector3(.74, .93, 1);
+  const strength = tinted ? .42 : metadata.lens_coating === 'ar' ? .7 : metadata.lens_coating === 'mirror' ? 1.4 : 1;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.cameraLight = {value:light};
-    shader.fragmentShader = "uniform vec4 cameraLight;\n" + shader.fragmentShader.replace("#include <opaque_fragment>", `
-      vec3 reflection = reflect(vec3(0., 0., -1.), normal);
-      vec2 key = vec2(cameraLight.y * .54, .24);
-      vec2 delta = reflection.xy - key;
-      float strip = dot(delta, vec2(.30, .954));
-      float sheen = exp(-strip*strip*55. - delta.x*delta.x*2.6);
-      float softbox = exp(-pow(abs(delta.x + .42) * 6., 2.) - pow(abs(delta.y) * 2., 2.));
-      float fresnel = pow(1.0 - clamp(abs(normal.z), 0.0, 1.0), 3.0);
-      float highlight = cameraLight.x * ((.049 + .055*cameraLight.w) * sheen + .023*softbox + .11*fresnel);
-      vec3 tint = diffuseColor.rgb * 0.56 + min(outgoingLight, vec3(0.24)) * 0.06;
-      vec3 sourceColor = vec3(.85+cameraLight.z*.5,.91,1.-cameraLight.z*.7);
-      outgoingLight = mix(tint, sourceColor, highlight / max(.001,diffuseColor.a + highlight));
-      diffuseColor.a = min(.82, diffuseColor.a + highlight);
+    shader.uniforms.lensBounds = {value:bounds};
+    shader.uniforms.lensLight = {value:new THREE.Vector4(coating.x,coating.y,coating.z,strength)};
+    shader.vertexShader = "uniform vec4 lensBounds; varying vec2 lensPos;\n" + shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      "#include <begin_vertex>\n lensPos = (position.xy - lensBounds.xy) * lensBounds.zw;"
+    );
+    shader.fragmentShader = "uniform vec4 cameraLight, lensLight; varying vec2 lensPos;\n" + shader.fragmentShader.replace("#include <opaque_fragment>", `
+      float top = smoothstep(-1., 1., lensPos.y);
+      float rim = smoothstep(.68, 1.07, length(lensPos));
+      float grazing = 1. - clamp(abs(normal.z), 0., 1.);
+      float thickness = .012 * top + .043 * rim + .072 * grazing * grazing;
+      vec3 substrate = diffuseColor.rgb * (.82 - .29 * top);
+      // Keep the coating subtle, even on a highly exposed camera feed.
+      float coat = rim * .026 * lensLight.w * clamp(cameraLight.x, .6, 1.2);
+      outgoingLight = substrate + lensLight.rgb * coat;
+      diffuseColor.a = min(.79, diffuseColor.a + thickness);
       #include <opaque_fragment>
     `);
   };
-  mat.customProgramCacheKey = () => "ar-lens-v12";
+  mat.customProgramCacheKey = () => "ar-lens-v14";
 }
 
 export function prepareTryOnModel(root: THREE.Group, tinted = false, light = studioLight()) {
@@ -49,7 +71,7 @@ export function prepareTryOnModel(root: THREE.Group, tinted = false, light = stu
       if (mat instanceof THREE.MeshPhysicalMaterial) mat.transmission = 0;
       if (isLens(mesh, mat)) {
         const lens = mat.clone();
-        lensFinish(lens, root.userData.is_sunglasses ?? (tinted || /sun lens|tint/i.test(mat.name)), light);
+        lensFinish(lens, mesh, root.userData, light, root.userData.is_sunglasses ?? (tinted || /sun lens|tint/i.test(mat.name)));
         return lens;
       }
       if (mesh.name === "Frame" && mat instanceof THREE.MeshBasicMaterial) {

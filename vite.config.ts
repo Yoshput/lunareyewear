@@ -51,26 +51,19 @@ export default defineConfig({
         });
         server.middlewares.use("/api/lunar", cms);
       },
-      closeBundle() {
-        const distDir = path.resolve("dist");
-        if (!fs.existsSync(distDir)) return;
-        for (const entry of fs.readdirSync(distDir)) {
-          if (entry !== "Assets" && entry !== "assets") continue;
-          const folder = path.join(distDir, entry);
-          if (!fs.statSync(folder).isDirectory()) continue;
-          for (const file of fs.readdirSync(folder)) {
-            if (/\.heic$/i.test(file)) {
-              fs.rmSync(path.join(folder, file), { force: true });
-            }
-          }
-          if (entry === "Assets" && fs.readdirSync(folder).length === 0) {
-            fs.rmdirSync(folder);
-          }
-        }
+      writeBundle({ dir }) {
+        if (!dir) return;
+        // Avoid creating "Assets" before Vite's "assets" on case-insensitive
+        // file systems. Original camera files stay outside the published build.
+        fs.cpSync(path.resolve("public"), dir, {
+          recursive: true,
+          filter: (src) => !/\.heic$/i.test(src),
+        });
       },
     },
   ],
   build: {
+    copyPublicDir: false,
     target: "es2022",
     rollupOptions: {
       output: {

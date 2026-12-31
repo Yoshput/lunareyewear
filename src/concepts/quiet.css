@@ -63,7 +63,7 @@
   pointer-events: none;
 }
 .quiet-title > p {
-  font-size: 11px;
+  font-size: clamp(13px, 1vw, 16px);
   color: #4b5968;
   padding-bottom: 10px;
 }
@@ -201,5 +201,70 @@
   }
   .quiet .collections {
     padding-top: 40px;
+  }
+}
+.hero-layers {
+  position: absolute;
+  inset: 0;
+}
+.hero-layers .hero-exhibition {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  transition: opacity 450ms ease-out;
+}
+.hero-layers .hero-3d-stage {
+  opacity: 0;
+  visibility: hidden;
+}
+.hero-layers[data-stage="ready"] .hero-3d-stage {
+  visibility: visible;
+  opacity: 1;
+}
+.hero-layers .hero-3d-canvas {
+  height: min(100%, 420px);
+}
+.hero-layers .hero-product-label strong {
+  font-size: 13px;
+}
+.hero-layers .hero-product-label p {
+  font-size: 11px;
+  color: #4f5d6e;
+}
+@media (min-width: 769px) and (max-width: 1100px) {
+  .hero-layers .hero-3d-canvas {
+    height: min(100%, 31vw);
+  }
+}
+.hero-layers .hero-3d-canvas:active {
+  cursor: grabbing;
+}
+.hero-layers .hero-poster-stage {
+  z-index: 3;
+}
+.hero-layers[data-stage="ready"] .hero-poster-stage {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 450ms ease-out,
+    visibility 0s 450ms;
+}
+.hero-layers[data-stage="ready"] .hero-poster-img {
+  animation-play-state: paused;
+}
+.quiet-visual .ghost-cycle {
+  contain: layout style paint;
+  min-height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-layers[data-stage="unavailable"] .hero-poster-img {
+    animation: heroPosterFloat 6s ease-in-out infinite !important;
+  }
+  .hero-layers[data-stage="ready"] .hero-poster-stage {
+    transition: opacity 450ms ease-out, visibility 0s 450ms !important;
+  }
+  .quiet-visual .ghost-caret {
+    display: none;
   }
 }

@@ -208,6 +208,10 @@ const FaceTracker = forwardRef<FaceTrackerHandle, Props>(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       console.error = (...args: any[]) => {
         const msg = args[0] ? String(args[0]) : "";
+        if (msg.trim() === "INFO: Created TensorFlow Lite XNNPACK delegate for CPU.") {
+          console.info(...args);
+          return;
+        }
         if (
           msg.includes("GL error") ||
           msg.includes("FaceBlendshapesGraph") ||

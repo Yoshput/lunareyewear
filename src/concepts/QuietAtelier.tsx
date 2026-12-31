@@ -2,6 +2,7 @@ import HeroWords from "../experience/HeroWords";
 import DeferredHeroExhibition from "../components/DeferredHeroExhibition";
 import { useLunarScrollMotion } from "../components/useLunarScrollMotion";
 import SkyGallery from "../components/SkyGallery";
+import { galleryPreview } from "../components/skyPhotos";
 import PromoHub from "../components/PromoHub";
 import MembershipSection from "../components/MembershipSection";
 import AtelierShowcase from "../components/AtelierShowcase";
@@ -72,7 +73,7 @@ export default function QuietAtelier(a: Actions) {
             </p>
           </div>
           <div className="quiet-visual">
-            <HeroWords />
+            {isLab && <HeroWords words={content.words} />}
             {isLab ? (
               <>
                 <ProductImage variant="quiet" />
@@ -92,7 +93,7 @@ export default function QuietAtelier(a: Actions) {
                 </div>
               </>
             ) : (
-              <DeferredHeroExhibition />
+              <DeferredHeroExhibition words={content.words} />
             )}
           </div>
           <div className="hero-bottom">
@@ -132,7 +133,7 @@ export default function QuietAtelier(a: Actions) {
       </main>
       <Footer {...a} />
       {!isLab && <FloatingWaDock />}
-      {!isLab && <YearEndPopup />}
+      {!isLab && !galleryPreview && <YearEndPopup />}
     </div>
   );
 }

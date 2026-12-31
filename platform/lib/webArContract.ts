@@ -37,7 +37,7 @@ export function inspectWebAR(bytes: Uint8Array) {
     const required = ["Frame", "Edge", "Temple_left", "Temple_right"];
     if (doc.asset.version !== "2.0" || !Number.isInteger(info.forge_version) || info.forge_version < 10 ||
         !doc.extensionsRequired.includes("EXT_meshopt_compression") ||
-        !doc.extensionsUsed.every((ext: string) => ["EXT_meshopt_compression", "KHR_mesh_quantization"].includes(ext)) ||
+        !doc.extensionsUsed.every((ext: string) => ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_materials_specular"].includes(ext)) ||
         !required.every(n => nodes.has(n)) || info.anchor_bridge_z !== 0 ||
         !(info.frame_width_m >= .140 && info.frame_width_m <= .145) ||
         !(info.lens_height_m > 0 && info.lens_height_m < .10) ||

@@ -1,67 +1,85 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import HeroWords from "../experience/HeroWords";
 import { useLanguage } from "../i18n/context";
 
-const LazyHeroExhibition = lazy(() => import("./HeroExhibition"));
+const LazyHeroExhibition = lazy(() =>
+  import("./HeroExhibition").catch(() => ({ default: Unavailable })),
+);
 
-export default function DeferredHeroExhibition() {
+function Unavailable({ onUnavailable }: { onUnavailable: () => void }) {
+  useEffect(onUnavailable, [onUnavailable]);
+  return <></>;
+}
+
+export default function DeferredHeroExhibition({ words }: { words: string[] }) {
   const { language } = useLanguage();
-  const [mount3d, setMount3d] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const [phase, setPhase] = useState<
+    "poster" | "loading" | "ready" | "unavailable"
+  >("poster");
+  const ready = useCallback(() => setPhase("ready"), []);
+  const unavailable = useCallback(() => setPhase("unavailable"), []);
 
   useEffect(() => {
-    let activated = false;
-    let timer = 0;
-
-    const activate = () => {
-      if (activated) return;
-      activated = true;
-      cleanup();
-      setMount3d(true);
+    const el = stage.current;
+    if (!el || phase !== "poster") return;
+    let frame = 0;
+    let idle = 0;
+    let visible = false;
+    const activate = () => setPhase("loading");
+    const cancel = () => {
+      cancelAnimationFrame(frame);
+      if (idle) window.cancelIdleCallback(idle);
     };
-
-    const events = [
-      "pointerdown",
-      "pointermove",
-      "touchstart",
-      "scroll",
-      "wheel",
-      "keydown",
-    ] as const;
-
-    const cleanup = () => {
-      events.forEach((ev) => window.removeEventListener(ev, activate));
-      if (timer) window.clearTimeout(timer);
+    const schedule = () => {
+      cancel();
+      if (
+        !visible ||
+        document.hidden ||
+        el.closest('[data-motion-paused="true"]')
+      )
+        return;
+      // Start after the first paint without waiting on unrelated page assets.
+      frame = requestAnimationFrame(() => {
+        if (typeof window.requestIdleCallback === "function") {
+          idle = window.requestIdleCallback(activate, { timeout: 120 });
+        } else activate();
+      });
     };
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      schedule();
+    });
+    observer.observe(el);
+    document.addEventListener("visibilitychange", schedule);
+    return () => {
+      cancel();
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", schedule);
+    };
+  }, [phase]);
 
-    events.forEach((ev) =>
-      window.addEventListener(ev, activate, { passive: true, once: true }),
-    );
-
-    const isMobile = (window.innerWidth || 1200) < 768;
-    const delayMs = isMobile ? 5500 : 4200;
-    timer = window.setTimeout(() => {
-      if ("requestIdleCallback" in window) {
-        (
-          window as Window & {
-            requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => number;
-          }
-        ).requestIdleCallback(activate, { timeout: 1500 });
-      } else {
-        activate();
-      }
-    }, delayMs);
-
-    return cleanup;
-  }, []);
-
-  if (mount3d) {
-    return (
-      <Suspense fallback={<HeroPoster language={language} />}>
-        <LazyHeroExhibition />
-      </Suspense>
-    );
-  }
-
-  return <HeroPoster language={language} />;
+  return (
+    <div ref={stage} className="hero-layers" data-stage={phase}>
+      <HeroWords words={words} paused={phase === "loading"} />
+      {(phase === "loading" || phase === "ready") && (
+        <Suspense fallback={null}>
+          <LazyHeroExhibition
+            onFirstFrame={ready}
+            onUnavailable={unavailable}
+          />
+        </Suspense>
+      )}
+      <HeroPoster language={language} />
+    </div>
+  );
 }
 
 function HeroPoster({ language }: { language: "id" | "en" }) {
@@ -84,6 +102,7 @@ function HeroPoster({ language }: { language: "id" | "en" }) {
         }
         width="930"
         height="265"
+        loading="lazy"
         decoding="async"
         fetchPriority="high"
         className="hero-poster-img"

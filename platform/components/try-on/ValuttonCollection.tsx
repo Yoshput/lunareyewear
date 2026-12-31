@@ -15,8 +15,7 @@ import {
   RotateCw,
   ScanFace,
   ShoppingBag,
-  Upload,
-  Trash2,
+  SlidersHorizontal,
   Glasses,
 } from "lucide-react";
 import { VALUTTON_FRAMES, valuttonPhoto, type ValuttonFrame } from "@/lib/valutton";
@@ -24,7 +23,6 @@ import { PREMIUM_FRAMES, findPremiumFrame, type PremiumFrameMeta } from "@/lib/p
 import ModelView, { type ValuttonViewHandle } from "./ValuttonModelView";
 import FaceTracker, { type FaceTrackerHandle } from "@/components/ar/FaceTracker";
 import type { LibraryFrame } from "@/lib/webArContract";
-import { useLocalFrames } from "./useLocalFrames";
 import LiveFitCheck from "./LiveFitCheck";
 
 interface CollectionItem {
@@ -165,10 +163,9 @@ export default function ValuttonCollection({
   initialFrameId?: string | null;
   catalog: LibraryFrame[];
 }) {
-  const local = useLocalFrames();
-  const picker = useRef<HTMLInputElement>(null);
-  const published = useMemo(() => [...ALL_ITEMS, ...catalog.map(libraryItem)], [catalog]);
-  const all = useMemo(() => [...local.items.map(libraryItem), ...published], [local.items, published]);
+  const [adjusting, setAdjusting] = useState(false);
+  const frameStrip = useRef<HTMLDivElement>(null);
+  const all = useMemo(() => [...ALL_ITEMS, ...catalog.map(libraryItem)], [catalog]);
   const resolvedInitial = useMemo(() => {
     const id = findPremiumFrame(initialFrameId)?.valuttonId ?? initialFrameId;
     return all.find((item) => item.id === id) ?? all[0];
@@ -198,6 +195,19 @@ export default function ValuttonCollection({
     return all.filter((item) => item.shape === selectedShape);
   }, [all, selectedShape]);
 
+  // Keep an active catalog deep link or a selection in view after filtering or rotation.
+  useEffect(() => {
+    const strip = frameStrip.current;
+    if (!strip) return;
+    const reveal = () => {
+      const button = strip.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
+      button?.scrollIntoView({block: "nearest", inline: "nearest"});
+    };
+    const resize = new ResizeObserver(reveal);
+    resize.observe(strip);
+    return () => resize.disconnect();
+  }, [selectedShape, selected.id]);
+
   const reset = () => {
     setScale(1);
     setOffset(0);
@@ -207,6 +217,7 @@ export default function ValuttonCollection({
     if (selected.id === item.id) return;
     setModelStatus("loading");
     setSelected(item);
+    setAdjusting(false);
     setNotice("");
     setScale(1);
     setOffset(0);
@@ -262,12 +273,12 @@ export default function ValuttonCollection({
   return (
     <section
       aria-label="Frame Premium 2026"
-      className="grid items-start gap-4 lg:grid-cols-12 lg:gap-6"
+      data-adjusting={adjusting} className="try-layout grid items-start gap-4 lg:grid-cols-12 lg:gap-6"
     >
       <div className="min-w-0 overflow-hidden rounded-2xl border border-[#dce4ee] bg-white lg:sticky lg:top-20 lg:col-span-7">
         <div
           ref={fullscreenContent}
-          className={`relative aspect-[4/3] overflow-hidden max-sm:aspect-square [&:fullscreen]:h-dvh ${
+          className={`try-camera relative aspect-[4/3] overflow-hidden max-sm:aspect-square [&:fullscreen]:h-dvh ${
             live
               ? "bg-[#f4f7fb]"
               : "bg-[radial-gradient(ellipse_at_center,#1e3a6b_0%,#0b1b35_72%)]"
@@ -312,6 +323,7 @@ export default function ValuttonCollection({
                   aria-pressed={mode === value}
                   onClick={() => {
                     if (mode === value) return;
+                    setAdjusting(false);
                     setMode(value);
                     setDetected(false);
                     setFailed(false);
@@ -355,10 +367,10 @@ export default function ValuttonCollection({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <div className="try-meta flex flex-wrap items-center justify-between gap-3 p-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-bold text-[#0b1b35]">{selected.shape}</h2>
+              <h2 className="font-bold text-[#0b1b35] truncate">{selected.labelLight.split(" · ")[0]}</h2>
               {selected.kind === "glb" && (
                 <span className="rounded-full bg-[#edf3ff] px-2 py-0.5 text-[10px] font-bold text-[#1769ff]">
                   3D GLB
@@ -371,15 +383,12 @@ export default function ValuttonCollection({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {selected.id.startsWith("local-") && (
-              <button type="button" disabled={local.busy} aria-label="Hapus salinan lokal"
-                onClick={async () => { if (await local.remove(selected.id)) choose(published[0]); }}
-                className="cursor-pointer rounded-xl bg-[#edf3ff] p-2.5 text-[#53675c] hover:text-red-600">
-                <Trash2 size={16} />
-              </button>
-            )}
+            {live && <button type="button" className="try-adjust" aria-label="Atur ukuran dan posisi" aria-controls="try-adjustments" aria-expanded={adjusting} onClick={() => setAdjusting(value => !value)}>
+              <SlidersHorizontal size={16} /><span>Atur</span>
+            </button>}
             {selected.slug && (
               <Link
+                aria-label="Beli"
                 href={`/marketplace/product/${selected.slug}`}
                 className="flex items-center gap-1.5 rounded-xl border border-[#1769ff] bg-white px-3 py-2.5 text-xs font-semibold text-[#1769ff] hover:bg-[#edf3ff]"
               >
@@ -417,7 +426,7 @@ export default function ValuttonCollection({
         </div>
 
         {live && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e5ebf3] p-3 text-xs font-medium [&_button]:cursor-pointer [&_button]:rounded-lg [&_button]:bg-[#edf3ff] [&_button]:p-2.5 [&_button]:text-[#0b1b35] [&_svg]:size-4">
+          <div id="try-adjustments" className="try-fit flex flex-wrap items-center justify-between gap-2 border-t border-[#e5ebf3] p-3 text-xs font-medium [&_button]:cursor-pointer [&_button]:rounded-lg [&_button]:bg-[#edf3ff] [&_button]:p-2.5 [&_button]:text-[#0b1b35] [&_svg]:size-4">
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -465,7 +474,7 @@ export default function ValuttonCollection({
         )}
       </div>
 
-      <aside className="min-w-0 rounded-2xl border border-[#dce4ee] bg-white p-4 lg:col-span-5">
+      <aside className="try-browser try-choices min-w-0 rounded-2xl border border-[#dce4ee] bg-white p-4 lg:col-span-5">
         <div className="mb-3 flex items-center justify-between">
           <div>
             <h2 className="text-lg font-bold text-[#1769ff]">Premium Series 2026</h2>
@@ -474,38 +483,23 @@ export default function ValuttonCollection({
             </p>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
-            {local.enabled && <>
-              <input ref={picker} type="file" accept=".glb" hidden aria-label="Berkas GLB WebAR"
-                onChange={async event => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  if (!file) return;
-                  const item = await local.add(file);
-                  if (item) {
-                    setSelectedShape("Semua");
-                    choose(libraryItem(item));
-                  }
-                }} />
-              <button type="button" disabled={local.busy} onClick={() => picker.current?.click()}
-                title="Pilih GLB WebAR dari Forge3D. Hanya tersimpan di browser ini."
-                className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#edf3ff] px-2.5 py-2 text-xs font-semibold text-[#1769ff] hover:bg-blue-100">
-                <Upload size={14} />{local.busy ? "Memeriksa…" : "Impor GLB"}
-              </button>
-            </>}
             <span className="text-xs font-semibold text-[#4f5d6e] tabular-nums">
               {filteredItems.length} model
             </span>
           </div>
         </div>
-        {local.note && <p role="status" className="mb-3 rounded-lg bg-[#edf3ff] p-2 text-xs text-[#314b72]">{local.note}</p>}
 
         {/* Shape Series Filter Chips */}
-        <div className="mb-3 flex flex-wrap gap-1.5">
+        <div className="try-filter mb-3 flex flex-wrap gap-1.5">
           {SHAPE_OPTIONS.map((sh) => (
             <button
               key={sh}
               type="button"
-              onClick={() => setSelectedShape(sh)}
+              aria-pressed={selectedShape === sh}
+              onClick={event => {
+                setSelectedShape(sh);
+                event.currentTarget.scrollIntoView({ block:"nearest", inline:"nearest" });
+              }}
               className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                 selectedShape === sh
                   ? "bg-[#1769ff] text-white"
@@ -517,7 +511,7 @@ export default function ValuttonCollection({
           ))}
         </div>
 
-        <div className="grid max-h-[min(62dvh,580px)] grid-cols-2 gap-3 overflow-y-auto p-0.5 pr-2 sm:grid-cols-3 lg:grid-cols-2">
+        <div ref={frameStrip} key={selectedShape} className="try-frames grid max-h-[min(62dvh,580px)] grid-cols-2 gap-3 overflow-y-auto p-0.5 pr-2 sm:grid-cols-3 lg:grid-cols-2">
           {filteredItems.map((item) => {
             const isSelected = selected.id === item.id;
             return (
@@ -537,7 +531,8 @@ export default function ValuttonCollection({
                 </div>
                 <div className={`p-2.5 text-xs ${isSelected ? "bg-[#edf3ff]" : "bg-white"}`}>
                   <span className="block truncate font-bold text-[#0b1b35]">
-                    {item.shape}
+                    <span className="try-shape">{item.shape}</span>
+                    <span className="try-frame-name">{item.labelLight.split(" · ")[0]}</span>
                   </span>
                   <span className="mt-0.5 block truncate text-[10px] font-light text-[#505e70]">
                     {item.labelLight}

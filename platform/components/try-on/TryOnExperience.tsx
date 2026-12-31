@@ -114,7 +114,8 @@ export default function TryOnExperience({catalog = []}: {catalog?: LibraryFrame[
   const [selectedIndex, setSelectedIndex] = useState(initialIndex);
   const requestedFrameParam = searchParams?.get("frame") ?? searchParams?.get("model");
   const initialPremiumFrame = findPremiumFrame(requestedFrameParam);
-  const [valuttonOpen, setValuttonOpen] = useState(!requestedFrameParam || Boolean(initialPremiumFrame) || isForgeFrame(requestedFrameParam) || /^local-[0-9a-f]{64}$/i.test(requestedFrameParam) || catalog.some(item => item.id === requestedFrameParam));
+  const [valuttonOpen, setValuttonOpen] = useState(!requestedFrameParam || Boolean(initialPremiumFrame) || isForgeFrame(requestedFrameParam) || catalog.some(item => item.id === requestedFrameParam));
+  const [panel, setPanel] = useState("Bingkai");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
   // Manual Adjustment States (Size, X/Y Position, Rotation)
@@ -430,7 +431,7 @@ export default function TryOnExperience({catalog = []}: {catalog?: LibraryFrame[
   useEffect(() => {
     const requestedFrame = searchParams?.get("frame");
     if (!requestedFrame) return;
-    if (findPremiumFrame(requestedFrame) || isForgeFrame(requestedFrame) || /^local-[0-9a-f]{64}$/i.test(requestedFrame) || catalog.some(item => item.id === requestedFrame)) {
+    if (findPremiumFrame(requestedFrame) || isForgeFrame(requestedFrame) || catalog.some(item => item.id === requestedFrame)) {
       setValuttonOpen(true);
       return;
     }
@@ -473,7 +474,7 @@ export default function TryOnExperience({catalog = []}: {catalog?: LibraryFrame[
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f9fc] text-[#0b1b35] flex flex-col font-sans selection:bg-[#1769ff] selection:text-white animate-in fade-in slide-in-from-bottom-2 duration-300 ease-out">
+    <div className="try-studio min-h-screen bg-[#f7f9fc] text-[#0b1b35] flex flex-col font-sans selection:bg-[#1769ff] selection:text-white animate-in fade-in slide-in-from-bottom-2 duration-300 ease-out">
       {/* Hidden File Input for Photo Upload */}
       <input
         ref={fileInputRef}
@@ -543,7 +544,7 @@ export default function TryOnExperience({catalog = []}: {catalog?: LibraryFrame[
       {/* ══ MAIN CONTENT (CLEAN 2-COL EDITORIAL LAYOUT LIKE MOCKUP) ═══════ */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 min-w-0">
         {/* Breadcrumb & Hero Heading */}
-        <div className="mb-4 sm:mb-6">
+        <div className="try-title mb-4 sm:mb-6">
           <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#68756D] mb-1">
             <Link href="/" className="hover:text-[#1769ff] transition-colors">
               Beranda
@@ -559,24 +560,24 @@ export default function TryOnExperience({catalog = []}: {catalog?: LibraryFrame[
           </p>
         </div>
 
-        <div className="mb-4 flex justify-start lg:-mt-16 lg:mb-8 lg:justify-end">
+        <div className="try-collections">
           <div className="inline-flex rounded-xl border border-[#dce5de] bg-white p-1 text-sm font-semibold">
             {["Frame Premium 2026", "Koleksi lainnya"].map((label,i) => (
               <button key={label} type="button" aria-pressed={valuttonOpen === (i===0)}
-                onClick={() => setValuttonOpen(i===0)}
+                onClick={() => { setPanel("Bingkai"); setValuttonOpen(i===0); }}
                 className={`rounded-lg px-4 py-2 transition ${valuttonOpen === (i===0) ? "bg-[#1769ff] text-white" : "text-[#53675c] hover:bg-[#eff5f0]"}`}>{label}</button>
             ))}
           </div>
         </div>
         {valuttonOpen ? <ValuttonCollection initialFrameId={requestedFrameParam} catalog={catalog} /> :
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+        <div className="try-layout try-legacy grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
           {/* ── LEFT: CLEAN CAMERA / PHOTO PREVIEW + 3-BUTTON ACTION BAR ─── */}
           <section className="lg:col-span-7 flex flex-col min-w-0">
             <div className="rounded-2xl border border-[#dce4ee] bg-white overflow-hidden shadow-xs">
               {/* Viewport Frame */}
               <div
                 ref={cameraContainerRef}
-                className="relative w-full aspect-[4/5] sm:aspect-[4/3] bg-[#0b1b35] overflow-hidden flex items-center justify-center"
+                className="try-camera relative w-full aspect-[4/5] sm:aspect-[4/3] bg-[#0b1b35] overflow-hidden flex items-center justify-center"
               >
                 {/* Shutter flash effect */}
                 {isCapturing && (
@@ -831,7 +832,7 @@ export default function TryOnExperience({catalog = []}: {catalog?: LibraryFrame[
               )}
 
               {/* Bottom Action Bar: 3 Circular Controls Matching Reference */}
-              <div className="bg-white border-t border-[#dce4ee] px-4 py-3.5 sm:py-4 flex items-center justify-center gap-8 sm:gap-14">
+              <div className="try-actions bg-white border-t border-[#dce4ee] px-4 py-3.5 sm:py-4 flex items-center justify-center gap-8 sm:gap-14">
                 <button
                   type="button"
                   onClick={
@@ -883,9 +884,14 @@ export default function TryOnExperience({catalog = []}: {catalog?: LibraryFrame[
           </section>
 
           {/* ── RIGHT: REKOMENDASI + 2-COL FRAME GRID (CLEAN REFERENCE LAYOUT) ─ */}
-          <section className="lg:col-span-5 flex flex-col gap-4 min-w-0">
+          <section className="try-browser lg:col-span-5 flex flex-col gap-4 min-w-0">
+            <div className="try-tabs">
+              {["Bingkai", "Rekomendasi", "Stok & detail"].map(label => (
+                <button type="button" key={label} aria-pressed={panel === label} onClick={() => setPanel(label)}>{label}</button>
+              ))}
+            </div>
             {/* Card 1: Rekomendasi untukmu */}
-            <div className="rounded-2xl bg-[#F2F7F3] border border-[#DCE8DF] p-4 space-y-3">
+            <div hidden={panel !== "Rekomendasi"} className="try-extras rounded-2xl bg-[#F2F7F3] border border-[#DCE8DF] p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm sm:text-base font-bold text-[#1769ff]">
@@ -970,7 +976,7 @@ export default function TryOnExperience({catalog = []}: {catalog?: LibraryFrame[
             </div>
 
             {/* Card 2: Pilih frame (2-Column Grid) */}
-            <div className="rounded-2xl bg-white border border-[#dce4ee] p-4 space-y-3 shadow-2xs">
+            <div hidden={panel !== "Bingkai"} className="try-choices rounded-2xl bg-white border border-[#dce4ee] p-4 shadow-2xs">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm sm:text-base font-bold text-[#1769ff]">
                   Pilih frame
@@ -1003,7 +1009,7 @@ export default function TryOnExperience({catalog = []}: {catalog?: LibraryFrame[
               </div>
 
               {/* 2-Column Frame Selection Grid */}
-              <div className="grid grid-cols-2 gap-2.5 max-h-[380px] overflow-y-auto pr-0.5 admin-scrollbar">
+              <div key={selectedCategory} className="try-frames grid grid-cols-2 gap-2.5 max-h-[380px] overflow-y-auto pr-0.5 admin-scrollbar">
                 {filteredGlasses.map((g) => {
                   const isSelected = activeGlasses.id === g.id;
                   const globalIndex = tryOnManifest.findIndex((m) => m.id === g.id);
@@ -1011,7 +1017,7 @@ export default function TryOnExperience({catalog = []}: {catalog?: LibraryFrame[
                     <button
                       key={g.id}
                       type="button"
-                      data-frame-id={g.id}
+                      aria-pressed={isSelected} data-frame-id={g.id}
                       onClick={() => handleSelectGlasses(globalIndex)}
                       className={`relative rounded-xl border p-3 text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
                         isSelected
@@ -1052,7 +1058,7 @@ export default function TryOnExperience({catalog = []}: {catalog?: LibraryFrame[
             </div>
 
             {/* Active Frame Actions: WhatsApp Branch + Compare + Detail */}
-            <div className="rounded-2xl bg-white border border-[#dce4ee] p-3.5 space-y-2.5 shadow-2xs">
+            <div hidden={panel !== "Stok & detail"} className="try-extras rounded-2xl bg-white border border-[#dce4ee] p-3.5 space-y-2.5 shadow-2xs">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <div className="min-w-0">
                   <span className="text-[11px] text-[#68756D] block">Frame aktif:</span>

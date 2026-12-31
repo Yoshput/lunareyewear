@@ -1,0 +1,384 @@
+.sky-gallery-track.sky-moving {
+  height: auto;
+}
+.sky-live {
+  padding-block: clamp(24px, 4svh, 60px);
+  text-align: center;
+  background: linear-gradient(170deg, #f3f7ff, #eaf2ff 52%, #fafbfe 92%);
+}
+.sky-live .sky-heading {
+  margin-bottom: 0;
+}
+.gallery-picker {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 18px;
+}
+.gallery-picker button {
+  padding: 9px clamp(6px, 1.4vw, 22px);
+  font:
+    600 clamp(11px, 1vw, 13px) "Inter",
+    sans-serif;
+  border-radius: 100px;
+  color: #435371;
+  background: #ffffffb0;
+  border: 1px solid #dce5f2;
+}
+.gallery-picker button[aria-pressed="true"] {
+  color: white;
+  background: var(--navy);
+  border-color: var(--navy);
+}
+.lunar-flow {
+  --card: min(26vw, clamp(212px, 67svh - 255px, 40svh), 440px);
+  --gap: clamp(14px, 1.7vw, 32px);
+  --radius: clamp(16px, 1.5vw, 24px);
+  --frame: 1px solid #fffffffa;
+  position: relative;
+  color: var(--navy);
+  margin-top: clamp(16px, 2svh, 30px);
+  user-select: none;
+}
+.flow-scene {
+  isolation: isolate;
+  position: relative;
+}
+.flow-scene .sky-orbit {
+  inset: 16% 3% 8%;
+  transform: rotate(-6deg);
+}
+.flow-rail {
+  display: flex;
+  position: relative;
+  gap: var(--gap);
+  padding: 26px calc((100% - var(--card)) / 2) 42px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  align-items: center;
+  cursor: grab;
+  scroll-behavior: auto;
+}
+.flow-rail::-webkit-scrollbar {
+  display: none;
+}
+.flow-slide {
+  flex: 0 0 var(--card);
+  position: relative;
+  min-width: 0;
+}
+.flow-photo {
+  display: block;
+  border-radius: var(--radius);
+  background: #fff;
+  border: var(--frame);
+  overflow: hidden;
+  box-shadow:
+    0 20px 32px -20px #0b255353,
+    0 3px 6px #132b4512;
+}
+.flow-photo img,
+.flow-focus img,
+.flow-panels img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.flow-photo img {
+  transition: transform 0.45s ease;
+}
+.flow-photo:hover img {
+  transform: scale(1.035);
+}
+[data-gallery="2"] .sky-orbit {
+  display: none;
+}
+[data-gallery="2"] .lunar-flow {
+  --card: min(22vw, 36svh, 396px);
+}
+.flow-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(12px, 2.5vw, 40px);
+  margin: 0 auto;
+  font:
+    500 14px/1.4 "Inter",
+    sans-serif;
+}
+.flow-controls button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid #bdcde2;
+  background: #fff9;
+}
+.flow-controls button:hover {
+  background: var(--navy);
+  color: white;
+}
+.flow-controls a {
+  min-width: min(230px, 54vw);
+}
+.flow-controls strong {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+.flow-controls strong svg {
+  color: #1769ff;
+}
+.flow-controls a span {
+  display: block;
+  font-size: 12px;
+  color: #4f5d6e;
+  margin-top: 4px;
+}
+.flow-focus,
+.flow-panels {
+  width: min(88vw, 1090px);
+  margin: 32px auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7%;
+  touch-action: pan-y;
+}
+.focus-picture {
+  display: grid;
+  width: min(43%, 38svh);
+  aspect-ratio: 3/4;
+  isolation: isolate;
+  align-items: end;
+}
+.focus-picture a {
+  grid-area: 1/1;
+  width: 100%;
+  opacity: 0;
+  transform: scale(0.9) rotate(-5deg);
+  transition:
+    transform 0.9s ease,
+    opacity 0.7s;
+  box-shadow: 0 22px 44px -20px #13356155;
+  border-radius: var(--radius);
+  overflow: hidden;
+  pointer-events: none;
+}
+.focus-picture a[data-current="true"] {
+  opacity: 1;
+  transform: none;
+  z-index: 1;
+  pointer-events: auto;
+}
+.focus-list {
+  width: 43%;
+}
+.focus-list button {
+  width: 100%;
+  padding: clamp(14px, 2.3svh, 26px) 0;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font:
+    500 clamp(18px, 1.8vw, 29px)/1.2 "Inter",
+    sans-serif;
+  letter-spacing: -0.035em;
+  color: #596879;
+  border-top: 1px solid #c9d6e9;
+}
+.focus-list button span {
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.focus-list button[aria-pressed="true"] {
+  color: #1156ed;
+  border-color: currentColor;
+}
+.flow-panels {
+  gap: clamp(6px, 1vw, 16px);
+  width: min(90vw, 110svh, 1250px);
+  height: min(49svh, 45vw, 560px);
+}
+.flow-panels button {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 88%;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  transition:
+    flex-grow 0.85s cubic-bezier(0.2, 0.7, 0.24, 1),
+    height 0.85s;
+  background: #c6d6ea;
+}
+.flow-panels button[aria-pressed="true"] {
+  flex-grow: 3;
+  height: 100%;
+}
+.flow-panels button img {
+  height: 100%;
+  object-fit: cover;
+  object-position: center 32%;
+}
+.flow-panels button span {
+  position: absolute;
+  bottom: 14px;
+  left: 12px;
+  border-radius: 100px;
+  background: #ffffffec;
+  padding: 5px 10px;
+  font:
+    600 12px "Inter",
+    sans-serif;
+}
+@media (max-width: 1023px) {
+  .lunar-flow {
+    --card: min(72vw, 42svh, 480px);
+    --gap: 9px;
+  }
+  [data-gallery="2"] .lunar-flow {
+    --card: min(58vw, 37svh, 400px);
+  }
+  .flow-scene .sky-orbit {
+    inset: 10% 5%;
+  }
+  .flow-rail {
+    padding-block: 22px 42px;
+  }
+  .flow-controls strong {
+    font-size: 13px;
+  }
+  .flow-controls a span {
+    font-size: 11px;
+  }
+  .sky-live .sky-heading:has(.gallery-picker) {
+    padding: 0 12px;
+  }
+}
+@media (max-width: 660px) {
+  .flow-focus {
+    flex-direction: column;
+    gap: 18px;
+    margin-block: 15px 20px;
+  }
+  .focus-picture {
+    width: min(73vw, 41svh);
+  }
+  .focus-list {
+    width: auto;
+    display: flex;
+    gap: 8px;
+  }
+  .focus-list button {
+    font-size: 0;
+    width: 42px;
+    height: 38px;
+    justify-content: center;
+    gap: 0;
+  }
+  .flow-panels {
+    height: min(92vw, 46svh);
+    width: 94%;
+    gap: 4px;
+  }
+  .flow-panels button {
+    border-radius: 10px;
+  }
+  .flow-panels button[aria-pressed="true"] {
+    flex-grow: 8;
+  }
+  .flow-panels button span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-picture a {
+    transform: none;
+    transition: opacity 0.8s ease !important;
+  }
+  .flow-panels button {
+    transition:
+      flex-grow 1s ease,
+      height 1s ease !important;
+  }
+}
+
+/* Gentle movement between changes, without animating the whole page. */
+@keyframes orbitDrift {
+  from {
+    translate: 0 -7px;
+  }
+  to {
+    translate: 0 7px;
+  }
+}
+:is([data-gallery="1"], [data-gallery="7"]) .flow-photo {
+  animation: orbitDrift 2.3s ease-in-out infinite alternate;
+}
+:is([data-gallery="1"], [data-gallery="7"])
+  .flow-slide:nth-child(5n + 2)
+  .flow-photo,
+:is([data-gallery="1"], [data-gallery="7"])
+  .flow-slide:nth-child(5n)
+  .flow-photo {
+  animation-delay: -2.1s;
+}
+:is([data-gallery="1"], [data-gallery="7"])
+  .flow-slide:nth-child(5n + 3)
+  .flow-photo {
+  animation-delay: -0.9s;
+}
+:is([data-gallery="1"], [data-gallery="7"])
+  .flow-slide:nth-child(5n + 4)
+  .flow-photo {
+  animation-delay: -1.4s;
+}
+.flow-rail:active,
+.flow-rail:active a {
+  cursor: grabbing;
+}
+.sky-card picture {
+  display: block;
+  position: relative;
+}
+.sky-card .mosaic-alternate {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: mosaicPortrait 5.4s ease-in-out infinite;
+}
+@keyframes mosaicPortrait {
+  0%,
+  25%,
+  100% {
+    opacity: 0;
+  }
+  44%,
+  77% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky-card .mosaic-alternate {
+    animation: mosaicPortrait 6.4s ease-in-out infinite !important;
+  }
+}
+@media (min-width: 1024px) {
+  .sky-gallery-track[data-gallery="5"] .sky-composition {
+    width: min(96%, max(560px, 176svh - 548px), 1490px);
+  }
+}
+@media (max-width: 1023px) {
+  .sky-gallery-track[data-gallery="5"] .sky-heading {
+    padding-inline: 10px;
+  }
+  .sky-stage .photo-rail {
+    --slide-width: min(78vw, clamp(244px, 75svh - 308px, 48svh), 580px);
+  }
+}

@@ -4,21 +4,24 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Box,
-  CheckCircle2,
   ExternalLink,
   Glasses,
   RefreshCw,
+  ScanFace,
   SlidersHorizontal,
   Sparkles,
   Trash2,
   Upload,
-  X,
 } from "lucide-react";
+import AdminTryOnTesterModal, {
+  type AdminTesterTarget,
+} from "@/components/admin/tryon/AdminTryOnTesterModal";
 import { frameLabel, inspectWebAR, maxFrameBytes } from "@/lib/webArContract";
 import type {
   TryOn3DModelRecord,
   TryOn3DShape,
   TryOnCalibrationFeedback,
+  TryOnQACheck,
 } from "@/lib/db/tryOnModelsRepository";
 
 const SHAPE_OPTIONS: TryOn3DShape[] = [
@@ -83,22 +86,38 @@ export default function AdminTryOn3DPage() {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
-  // Upload form state
+  // Upload & pre-upload test state
   const glbInputRef = useRef<HTMLInputElement>(null);
   const thumbInputRef = useRef<HTMLInputElement>(null);
+  const previewUrlRef = useRef<string | null>(null);
   const [glbFile, setGlbFile] = useState<File | null>(null);
   const [thumbFile, setThumbFile] = useState<File | null>(null);
   const [uploadName, setUploadName] = useState("");
   const [uploadShape, setUploadShape] = useState<TryOn3DShape>("Square");
   const [uploadSeries, setUploadSeries] = useState("Forge3D V10");
   const [uploadSlug, setUploadSlug] = useState("");
+  const [uploadRatio, setUploadRatio] = useState<number>(1.53);
+  const [uploadOffsetY, setUploadOffsetY] = useState<number>(0);
+  const [uploadOffsetZ, setUploadOffsetZ] = useState<number>(0);
+  const [uploadRotationDeg, setUploadRotationDeg] = useState<number>(0);
   const [uploadTinted, setUploadTinted] = useState(false);
   const [uploadInfo, setUploadInfo] = useState<{ version: number; ratio: number } | null>(null);
   const [uploading, setUploading] = useState(false);
 
-  // Calibration & QA modal state
-  const [editing, setEditing] = useState<TryOn3DModelRecord | null>(null);
+  // Embedded live Try-On tester modal
+  const [tester, setTester] = useState<AdminTesterTarget | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
+
+  const revokePreviewUrl = useCallback(() => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => revokePreviewUrl();
+  }, [revokePreviewUrl]);
 
   const showNotice = useCallback((type: "ok" | "err", text: string) => {
     setNotice({ type, text });
@@ -129,6 +148,7 @@ export default function AdminTryOn3DPage() {
   }, [loadModels]);
 
   const handleGlbPick = async (file: File | null) => {
+    revokePreviewUrl();
     setGlbFile(null);
     setUploadInfo(null);
     if (!file) return;
@@ -141,15 +161,69 @@ export default function AdminTryOn3DPage() {
       const info = inspectWebAR(bytes);
       setGlbFile(file);
       setUploadInfo(info);
+      setUploadRatio(info.ratio);
+      setUploadOffsetY(0);
+      setUploadOffsetZ(0);
+      setUploadRotationDeg(0);
       setUploadName((prev) => prev || frameLabel(file.name));
       setUploadSeries(`Forge3D V${info.version}`);
-      showNotice("ok", `GLB valid: Forge3D V${info.version} (rasio ${info.ratio.toFixed(2)}).`);
+      showNotice(
+        "ok",
+        `GLB valid: Forge3D V${info.version} (rasio ${info.ratio.toFixed(2)}). Klik "Uji Coba Langsung" untuk mencoba di kamera sebelum upload.`,
+      );
     } catch (err) {
       showNotice(
         "err",
         err instanceof Error ? err.message : "File tidak memenuhi kontrak GLB WebAR.",
       );
     }
+  };
+
+  const openPreUploadTester = () => {
+    if (!glbFile || !uploadInfo) return;
+    revokePreviewUrl();
+    const url = URL.createObjectURL(glbFile);
+    previewUrlRef.current = url;
+    setTester({
+      mode: "preview",
+      name: uploadName.trim() || frameLabel(glbFile.name),
+      shape: uploadShape,
+      series: uploadSeries.trim() || `Forge3D V${uploadInfo.version}`,
+      marketplaceSlug: uploadSlug.trim(),
+      glbUrl: url,
+      fitWidthRatio: uploadRatio,
+      offsetY: uploadOffsetY,
+      offsetZ: uploadOffsetZ,
+      rotationDeg: uploadRotationDeg,
+      isTinted: uploadTinted,
+      qa: { front: false, left: false, right: false },
+    });
+  };
+
+  const openSavedTester = (
+    m: TryOn3DModelRecord,
+    override?: { fitWidthRatio?: number; offsetY?: number },
+  ) => {
+    setTester({
+      mode: "saved",
+      name: m.name,
+      shape: m.shape,
+      series: m.series,
+      marketplaceSlug: m.marketplaceSlug ?? "",
+      glbUrl: m.glbUrl,
+      fitWidthRatio: override?.fitWidthRatio ?? m.fitWidthRatio,
+      offsetY: override?.offsetY ?? m.offsetY,
+      offsetZ: m.offsetZ,
+      rotationDeg: m.rotationDeg,
+      isTinted: m.isTinted,
+      qa: { ...m.qa },
+      record: m,
+    });
+  };
+
+  const closeTester = () => {
+    if (tester?.mode === "preview") revokePreviewUrl();
+    setTester(null);
   };
 
   const handleUpload = async (e: React.FormEvent) => {
@@ -167,7 +241,10 @@ export default function AdminTryOn3DPage() {
       formData.append("shape", uploadShape);
       formData.append("series", uploadSeries.trim() || `Forge3D V${uploadInfo.version}`);
       formData.append("marketplaceSlug", uploadSlug.trim());
-      formData.append("fitWidthRatio", String(uploadInfo.ratio));
+      formData.append("fitWidthRatio", String(uploadRatio));
+      formData.append("offsetY", String(uploadOffsetY));
+      formData.append("offsetZ", String(uploadOffsetZ));
+      formData.append("rotationDeg", String(uploadRotationDeg));
       formData.append("isTinted", String(uploadTinted));
 
       if (thumbFile) {
@@ -191,16 +268,23 @@ export default function AdminTryOn3DPage() {
         throw new Error(json.error || "Gagal mengunggah model 3D.");
       }
 
+      revokePreviewUrl();
       setGlbFile(null);
       setThumbFile(null);
       setUploadName("");
       setUploadSlug("");
+      setUploadOffsetY(0);
+      setUploadOffsetZ(0);
+      setUploadRotationDeg(0);
       setUploadTinted(false);
       setUploadInfo(null);
       if (glbInputRef.current) glbInputRef.current.value = "";
       if (thumbInputRef.current) thumbInputRef.current.value = "";
 
-      showNotice("ok", `Model "${json.data.name}" diunggah sebagai Draft. Lakukan QA 3-arah sebelum Publish.`);
+      showNotice(
+        "ok",
+        `Model "${json.data.name}" disimpan sebagai Draft. Klik "Uji & Kalibrasi Live" untuk QA 3-arah sebelum Publish.`,
+      );
       await loadModels();
     } catch (err) {
       showNotice("err", err instanceof Error ? err.message : "Upload gagal.");
@@ -209,38 +293,45 @@ export default function AdminTryOn3DPage() {
     }
   };
 
-  const handleSaveEdit = async (overrideStatus?: "draft" | "published") => {
-    if (!editing) return;
+  const handleSaveModel = async (
+    updated: {
+      name: string;
+      shape: TryOn3DShape;
+      series: string;
+      marketplaceSlug: string;
+      fitWidthRatio: number;
+      offsetY: number;
+      offsetZ: number;
+      rotationDeg: number;
+      isTinted: boolean;
+      qa: TryOnQACheck;
+    },
+    overrideStatus?: "draft" | "published",
+  ) => {
+    if (!tester?.record) return;
     setSavingEdit(true);
     try {
-      const payload = {
-        name: editing.name,
-        shape: editing.shape,
-        series: editing.series,
-        marketplaceSlug: editing.marketplaceSlug ?? "",
-        fitWidthRatio: editing.fitWidthRatio,
-        offsetY: editing.offsetY,
-        offsetZ: editing.offsetZ,
-        rotationDeg: editing.rotationDeg,
-        isTinted: editing.isTinted,
-        qa: editing.qa,
-        status: overrideStatus ?? editing.status,
-      };
-      const res = await fetch(`/api/admin/tryon-models/${encodeURIComponent(editing.id)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const res = await fetch(
+        `/api/admin/tryon-models/${encodeURIComponent(tester.record.id)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...updated,
+            status: overrideStatus ?? tester.record.status,
+          }),
+        },
+      );
       const json = await res.json();
       if (!res.ok || !json.success) {
         throw new Error(json.error || "Gagal menyimpan perubahan.");
       }
-      setEditing(null);
+      setTester(null);
       showNotice(
         "ok",
         overrideStatus === "published"
           ? `"${json.data.name}" berhasil di-Publish ke /try-on.`
-          : `Kalibrasi "${json.data.name}" disimpan.`,
+          : `Kalibrasi "${json.data.name}" disimpan sebagai Draft.`,
       );
       await loadModels();
     } catch (err) {
@@ -295,17 +386,17 @@ export default function AdminTryOn3DPage() {
             Model 3D Try-On & QA Studio
           </h1>
           <p className="mt-1 text-sm text-[#4f5d6e]">
-            Unggah file GLB WebAR dari Forge3D V10+, atur preset kalibrasi hidung, centang QA 3-arah, lalu Publish ke /try-on tanpa redeploy.
+            Impor GLB WebAR, uji coba langsung di Kamera AR atau Model 3D, atur kalibrasi hidung, dan Publish ke /try-on. Fitur impor hanya tersedia di Admin CMS ini.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Link
-            href="/try-on?fitDebug=1"
+            href="/try-on"
             target="_blank"
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#dce4ee] bg-white px-3.5 py-2 text-xs font-semibold text-[#0b1b35] hover:border-[#1769ff] hover:text-[#1769ff]"
           >
             <ExternalLink className="h-3.5 w-3.5" />
-            <span>Buka Try-On Debug</span>
+            <span>Lihat /try-on Publik</span>
           </Link>
           <button
             type="button"
@@ -338,7 +429,7 @@ export default function AdminTryOn3DPage() {
           <p className="mt-1 text-2xl font-bold text-[#0b1b35] tabular-nums">{publishedCount}</p>
         </div>
         <div className="rounded-2xl border border-[#dce4ee] bg-white p-4">
-          <p className="text-xs font-medium text-[#4f5d6e]">Draft (Menunggu QA 3-Arah)</p>
+          <p className="text-xs font-medium text-[#4f5d6e]">Draft (Hanya di Admin CMS)</p>
           <p className="mt-1 text-2xl font-bold text-[#c2410c] tabular-nums">{draftCount}</p>
         </div>
         <div className="rounded-2xl border border-[#dce4ee] bg-white p-4">
@@ -347,14 +438,21 @@ export default function AdminTryOn3DPage() {
         </div>
       </div>
 
-      {/* Upload new WebAR GLB */}
+      {/* Upload & pre-upload live test */}
       <form
         onSubmit={handleUpload}
         className="rounded-2xl border border-[#dce4ee] bg-white p-5 space-y-4"
       >
-        <div className="flex items-center gap-2">
-          <Upload className="h-4 w-4 text-[#1769ff]" />
-          <h2 className="text-base font-bold text-[#0b1b35]">Upload GLB WebAR Baru</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Upload className="h-4 w-4 text-[#1769ff]" />
+            <h2 className="text-base font-bold text-[#0b1b35]">Impor & Upload GLB WebAR</h2>
+          </div>
+          {uploadInfo && (
+            <span className="rounded-full bg-[#edf3ff] px-3 py-1 text-[11px] font-semibold text-[#0d52d6]">
+              Forge3D V{uploadInfo.version} - Ratio {uploadRatio.toFixed(2)} - OffsetY {uploadOffsetY}px
+            </span>
+          )}
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -369,11 +467,6 @@ export default function AdminTryOn3DPage() {
               onChange={(e) => void handleGlbPick(e.target.files?.[0] ?? null)}
               className="block w-full rounded-xl border border-[#dce4ee] bg-[#f7f9fc] p-2 text-xs text-[#0b1b35]"
             />
-            {uploadInfo && (
-              <p className="text-[11px] font-medium text-[#0d52d6]">
-                Terverifikasi: Forge3D V{uploadInfo.version} · Rasio lebar otomatis {uploadInfo.ratio.toFixed(3)}
-              </p>
-            )}
           </div>
 
           <div className="space-y-2">
@@ -448,14 +541,25 @@ export default function AdminTryOn3DPage() {
             />
             <span>Lensa sunglasses / tinted gelap</span>
           </label>
-          <button
-            type="submit"
-            disabled={!glbFile || !uploadInfo || uploading}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#1769ff] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#0d52d6] disabled:opacity-50"
-          >
-            <Upload className="h-3.5 w-3.5" />
-            <span>{uploading ? "Mengunggah..." : "Simpan sebagai Draft"}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={!glbFile || !uploadInfo}
+              onClick={openPreUploadTester}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#1769ff] bg-[#edf3ff] px-4 py-2.5 text-xs font-semibold text-[#1769ff] hover:bg-blue-100 disabled:opacity-45"
+            >
+              <ScanFace className="h-3.5 w-3.5" />
+              <span>Uji Coba Langsung (Kamera / 3D)</span>
+            </button>
+            <button
+              type="submit"
+              disabled={!glbFile || !uploadInfo || uploading}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#1769ff] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#0d52d6] disabled:opacity-50"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              <span>{uploading ? "Mengunggah..." : "Simpan sebagai Draft"}</span>
+            </button>
+          </div>
         </div>
       </form>
 
@@ -473,7 +577,7 @@ export default function AdminTryOn3DPage() {
             <Box className="mx-auto mb-2 h-8 w-8 text-[#94a3b8]" />
             <p className="text-sm font-semibold text-[#0b1b35]">Belum ada model GLB di CMS</p>
             <p className="mt-1 text-xs text-[#4f5d6e]">
-              5 model bawaan Forge3D V10 tetap aktif di /try-on. Upload model baru di form atas untuk menambahkan tanpa redeploy.
+              Impor GLB di form atas untuk uji coba di Kamera AR / Model 3D dan Publish ke /try-on tanpa redeploy.
             </p>
           </div>
         ) : (
@@ -504,7 +608,7 @@ export default function AdminTryOn3DPage() {
                       <div className="min-w-0">
                         <h3 className="truncate text-sm font-bold text-[#0b1b35]">{m.name}</h3>
                         <p className="text-[11px] text-[#4f5d6e]">
-                          {m.shape} · {m.series} · {(m.glbSizeBytes / 1024).toFixed(0)} KB
+                          {m.shape} - {m.series} - {(m.glbSizeBytes / 1024).toFixed(0)} KB
                         </p>
                       </div>
                       <span
@@ -540,8 +644,7 @@ export default function AdminTryOn3DPage() {
                           <button
                             type="button"
                             onClick={() =>
-                              setEditing({
-                                ...m,
+                              openSavedTester(m, {
                                 fitWidthRatio: Number(
                                   Math.max(
                                     1.15,
@@ -555,7 +658,7 @@ export default function AdminTryOn3DPage() {
                             }
                             className="cursor-pointer font-bold underline"
                           >
-                            Terapkan
+                            Terapkan & Uji
                           </button>
                           <button
                             type="button"
@@ -571,20 +674,22 @@ export default function AdminTryOn3DPage() {
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <button
                         type="button"
-                        onClick={() => setEditing({ ...m, qa: { ...m.qa } })}
+                        onClick={() => openSavedTester(m)}
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#0b1b35] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1769ff]"
                       >
                         <SlidersHorizontal className="h-3 w-3" />
-                        <span>Kalibrasi & QA</span>
+                        <span>Uji & Kalibrasi Live</span>
                       </button>
-                      <Link
-                        href={`/try-on?frame=${encodeURIComponent(m.id)}&fitDebug=1`}
-                        target="_blank"
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#dce4ee] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#0b1b35] hover:border-[#1769ff]"
-                      >
-                        <ExternalLink className="h-3 w-3" />
-                        <span>Uji Kamera</span>
-                      </Link>
+                      {m.status === "published" && (
+                        <Link
+                          href={`/try-on?frame=${encodeURIComponent(m.id)}`}
+                          target="_blank"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#dce4ee] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#0b1b35] hover:border-[#1769ff]"
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                          <span>Lihat Publik</span>
+                        </Link>
+                      )}
                       <button
                         type="button"
                         onClick={() => void handleDelete(m)}
@@ -627,8 +732,8 @@ export default function AdminTryOn3DPage() {
                     </button>
                   </div>
                   <p className="mt-1 text-[11px] text-[#4f5d6e] tabular-nums">
-                    {fb.samples} sampel · Skala {fb.avgScaleDelta >= 0 ? "+" : ""}
-                    {(fb.avgScaleDelta * 100).toFixed(1)}% · Posisi{" "}
+                    {fb.samples} sampel - Skala {fb.avgScaleDelta >= 0 ? "+" : ""}
+                    {(fb.avgScaleDelta * 100).toFixed(1)}% - Posisi{" "}
                     {fb.avgOffsetY >= 0 ? "+" : ""}
                     {fb.avgOffsetY.toFixed(1)} px
                   </p>
@@ -638,226 +743,27 @@ export default function AdminTryOn3DPage() {
         </div>
       )}
 
-      {/* Calibration & 3-Angle QA Modal */}
-      {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b1b35]/60 p-4 backdrop-blur-sm">
-          <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#dce4ee] bg-white p-5 shadow-2xl space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-lg font-bold text-[#0b1b35]">
-                  Kalibrasi & QA 3-Arah
-                </h3>
-                <p className="text-xs text-[#4f5d6e]">{editing.name}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditing(null)}
-                className="cursor-pointer rounded-lg p-1.5 text-[#4f5d6e] hover:bg-[#f4f7fb]"
-                aria-label="Tutup modal"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="space-y-1 text-xs font-semibold text-[#0b1b35]">
-                <span>Nama</span>
-                <input
-                  type="text"
-                  value={editing.name}
-                  onChange={(e) => setEditing({ ...editing, name: e.target.value })}
-                  className="w-full rounded-xl border border-[#dce4ee] bg-[#f7f9fc] px-3 py-2 text-xs"
-                />
-              </label>
-              <label className="space-y-1 text-xs font-semibold text-[#0b1b35]">
-                <span>Bentuk</span>
-                <select
-                  value={editing.shape}
-                  onChange={(e) =>
-                    setEditing({ ...editing, shape: e.target.value as TryOn3DShape })
-                  }
-                  className="w-full rounded-xl border border-[#dce4ee] bg-[#f7f9fc] px-3 py-2 text-xs"
-                >
-                  {SHAPE_OPTIONS.map((sh) => (
-                    <option key={sh} value={sh}>
-                      {sh}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            <div className="space-y-3 rounded-xl border border-[#dce4ee] bg-[#f7f9fc] p-4">
-              <label className="block space-y-1 text-xs font-semibold text-[#0b1b35]">
-                <span className="flex justify-between">
-                  <span>Fit Width Ratio (Lebar di Wajah)</span>
-                  <span className="tabular-nums text-[#1769ff]">
-                    {editing.fitWidthRatio.toFixed(3)}
-                  </span>
-                </span>
-                <input
-                  type="range"
-                  min={1.15}
-                  max={2.1}
-                  step={0.01}
-                  value={editing.fitWidthRatio}
-                  onChange={(e) =>
-                    setEditing({ ...editing, fitWidthRatio: Number(e.target.value) })
-                  }
-                  className="w-full accent-[#1769ff]"
-                />
-              </label>
-
-              <label className="block space-y-1 text-xs font-semibold text-[#0b1b35]">
-                <span className="flex justify-between">
-                  <span>Offset Y Default (px)</span>
-                  <span className="tabular-nums text-[#1769ff]">{editing.offsetY} px</span>
-                </span>
-                <input
-                  type="range"
-                  min={-40}
-                  max={40}
-                  step={1}
-                  value={editing.offsetY}
-                  onChange={(e) =>
-                    setEditing({ ...editing, offsetY: Number(e.target.value) })
-                  }
-                  className="w-full accent-[#1769ff]"
-                />
-              </label>
-
-              <label className="block space-y-1 text-xs font-semibold text-[#0b1b35]">
-                <span className="flex justify-between">
-                  <span>Offset Z Bridge (m)</span>
-                  <span className="tabular-nums text-[#1769ff]">
-                    {editing.offsetZ.toFixed(3)} m
-                  </span>
-                </span>
-                <input
-                  type="range"
-                  min={-0.02}
-                  max={0.02}
-                  step={0.001}
-                  value={editing.offsetZ}
-                  onChange={(e) =>
-                    setEditing({ ...editing, offsetZ: Number(e.target.value) })
-                  }
-                  className="w-full accent-[#1769ff]"
-                />
-              </label>
-
-              <label className="block space-y-1 text-xs font-semibold text-[#0b1b35]">
-                <span className="flex justify-between">
-                  <span>Koreksi Kemiringan Roll (°)</span>
-                  <span className="tabular-nums text-[#1769ff]">{editing.rotationDeg}°</span>
-                </span>
-                <input
-                  type="range"
-                  min={-15}
-                  max={15}
-                  step={0.5}
-                  value={editing.rotationDeg}
-                  onChange={(e) =>
-                    setEditing({ ...editing, rotationDeg: Number(e.target.value) })
-                  }
-                  className="w-full accent-[#1769ff]"
-                />
-              </label>
-
-              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[#0b1b35]">
-                <input
-                  type="checkbox"
-                  checked={editing.isTinted}
-                  onChange={(e) => setEditing({ ...editing, isTinted: e.target.checked })}
-                  className="h-4 w-4 accent-[#1769ff]"
-                />
-                <span>Lensa sunglasses / tinted gelap</span>
-              </label>
-            </div>
-
-            {/* 3-Angle QA Gate */}
-            <div className="space-y-2 rounded-xl border border-[#bfdbfe] bg-[#edf3ff] p-4">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-bold text-[#0b1b35]">
-                  Checklist QA 3-Arah (Wajib sebelum Publish)
-                </p>
-                <Link
-                  href={`/try-on?frame=${encodeURIComponent(editing.id)}&fitDebug=1`}
-                  target="_blank"
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0d52d6] underline"
-                >
-                  <ExternalLink className="h-3 w-3" />
-                  Uji Debug
-                </Link>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {(
-                  [
-                    ["front", "Depan 0°"],
-                    ["left", "Kiri -30°"],
-                    ["right", "Kanan +30°"],
-                  ] as const
-                ).map(([key, label]) => (
-                  <label
-                    key={key}
-                    className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#dce4ee] bg-white px-2.5 py-2 text-[11px] font-semibold text-[#0b1b35]"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={editing.qa[key]}
-                      onChange={(e) =>
-                        setEditing({
-                          ...editing,
-                          qa: { ...editing.qa, [key]: e.target.checked },
-                        })
-                      }
-                      className="h-3.5 w-3.5 accent-[#1769ff]"
-                    />
-                    <span>{label}</span>
-                  </label>
-                ))}
-              </div>
-              <label className="block space-y-1 pt-1 text-[11px] font-semibold text-[#0b1b35]">
-                <span>Catatan QA / Selisih Filter (px)</span>
-                <input
-                  type="text"
-                  value={editing.qa.notes ?? ""}
-                  onChange={(e) =>
-                    setEditing({
-                      ...editing,
-                      qa: { ...editing.qa, notes: e.target.value },
-                    })
-                  }
-                  placeholder="Contoh: selisih filter 0.23 px, gagang rapi"
-                  className="w-full rounded-lg border border-[#dce4ee] bg-white px-2.5 py-1.5 text-xs font-normal"
-                />
-              </label>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-              <button
-                type="button"
-                disabled={savingEdit}
-                onClick={() => void handleSaveEdit("draft")}
-                className="cursor-pointer rounded-xl border border-[#dce4ee] bg-white px-4 py-2 text-xs font-semibold text-[#0b1b35] hover:bg-[#f4f7fb] disabled:opacity-50"
-              >
-                Simpan Draft
-              </button>
-              <button
-                type="button"
-                disabled={
-                  savingEdit ||
-                  !(editing.qa.front && editing.qa.left && editing.qa.right)
-                }
-                onClick={() => void handleSaveEdit("published")}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#1769ff] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0d52d6] disabled:opacity-45"
-              >
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                <span>{savingEdit ? "Menyimpan..." : "Publish ke /try-on"}</span>
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* Embedded Live Try-On Camera AR & Model 3D Tester */}
+      {tester && (
+        <AdminTryOnTesterModal
+          target={tester}
+          saving={savingEdit}
+          onClose={closeTester}
+          onApplyPreviewCalibration={(vals) => {
+            setUploadName(vals.name);
+            setUploadShape(vals.shape);
+            setUploadRatio(vals.fitWidthRatio);
+            setUploadOffsetY(vals.offsetY);
+            setUploadOffsetZ(vals.offsetZ);
+            setUploadRotationDeg(vals.rotationDeg);
+            setUploadTinted(vals.isTinted);
+            showNotice(
+              "ok",
+              `Kalibrasi diterapkan ke form upload (Ratio ${vals.fitWidthRatio.toFixed(2)}, OffsetY ${vals.offsetY}px).`,
+            );
+          }}
+          onSaveModel={handleSaveModel}
+        />
       )}
     </div>
   );

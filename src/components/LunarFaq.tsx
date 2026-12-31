@@ -131,8 +131,23 @@ export default function LunarFaq() {
       if (!rafId) rafId = window.requestAnimationFrame(syncActiveOnScroll);
     };
 
-    window.addEventListener("scroll", onScroll, { passive: true });
+    const faq = document.getElementById("faq");
+    if (!faq) return;
+    // Reading all item rects would force layout of this content-visibility
+    // section on every hero/gallery scroll, even far outside the viewport.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        window.addEventListener("scroll", onScroll, { passive: true });
+        onScroll();
+      } else {
+        window.removeEventListener("scroll", onScroll);
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    });
+    observer.observe(faq);
     return () => {
+      observer.disconnect();
       window.removeEventListener("scroll", onScroll);
       if (rafId) window.cancelAnimationFrame(rafId);
     };

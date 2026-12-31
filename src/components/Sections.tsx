@@ -1,3 +1,4 @@
+import LunarHeader from "./LunarHeader";
 import TegalFooter from "./TegalFooter";
 import EyewearViewer from "./EyewearViewer";
 import StoreLocation from "./StoreLocation";
@@ -13,8 +14,6 @@ import {
   Heart,
   Plus,
   Eye,
-  ChevronDown,
-  Glasses,
 } from "lucide-react";
 import { products, images } from "../data";
 import type { Actions } from "../data";
@@ -23,261 +22,9 @@ export function Header({ onBook }: Pick<Actions, "onBook">) {
   const { tr, language, setLanguage } = useLanguage();
   const content = useContent();
   const [open, setOpen] = useState(false);
-  const [catalogOpen, setCatalogOpen] = useState(false);
-  const [mobileCatalogOpen, setMobileCatalogOpen] = useState(false);
-  const isLab = location.pathname === "/design-lab";
-
-  if (!isLab) {
-    const trailingItems: Array<{ label: string; href: string }> = [
-      ...(content.tryOn ? [{ label: "Virtual try-on", href: "/try-on" }] : []),
-      ...(content.photobooth ? [{ label: "Photobooth", href: "/photobooth" }] : []),
-      { label: "Home Service", href: "/home-service" },
-      { label: "Sponsor", href: "/sponsor" },
-      { label: "FAQ", href: "/#faq" },
-      { label: language === "id" ? "Kunjungi kami" : "Visit us", href: "/#visit" },
-    ];
-
-    const langToggle = (
-      <div
-        className="lunar-lang-toggle"
-        role="group"
-        aria-label={language === "id" ? "Pilih bahasa" : "Choose language"}
-      >
-        <button
-          type="button"
-          className={"lunar-lang-btn" + (language === "id" ? " active" : "")}
-          aria-pressed={language === "id"}
-          onClick={() => setLanguage("id")}
-        >
-          ID
-        </button>
-        <button
-          type="button"
-          className={"lunar-lang-btn" + (language === "en" ? " active" : "")}
-          aria-pressed={language === "en"}
-          onClick={() => setLanguage("en")}
-        >
-          EN
-        </button>
-      </div>
-    );
-
-    return (
-      <>
-        <header className="lunar-unified-header">
-          <div className="lunar-unified-header-inner">
-            <a className="lunar-unified-logo" href="/" aria-label="Beranda Lunar Eyewear">
-              <img
-                className="official-logo"
-                src="/brand/lunar-logo.webp"
-                alt="Lunar Eyewear"
-                width="160"
-                height="91"
-              />
-            </a>
-
-            <nav className="lunar-unified-nav" aria-label={language === "id" ? "Navigasi Utama" : "Main Navigation"}>
-              <a
-                href="/"
-                className={
-                  "lunar-unified-link" +
-                  (location.pathname === "/" ? " active" : "")
-                }
-              >
-                <span>{language === "id" ? "Beranda" : "Home"}</span>
-              </a>
-
-              <div
-                className={"lunar-nav-dropdown" + (catalogOpen ? " open" : "")}
-                onMouseEnter={() => setCatalogOpen(true)}
-                onMouseLeave={() => setCatalogOpen(false)}
-              >
-                <button
-                  type="button"
-                  className="lunar-unified-link lunar-nav-dropdown-trigger"
-                  aria-expanded={catalogOpen}
-                  aria-haspopup="menu"
-                  onClick={() => setCatalogOpen((v) => !v)}
-                >
-                  <span>{language === "id" ? "Katalog" : "Catalog"}</span>
-                  <ChevronDown size={14} className="lunar-dropdown-caret" aria-hidden="true" />
-                </button>
-                <div className="lunar-dropdown-panel" role="menu" aria-label={language === "id" ? "Pilihan Katalog" : "Catalog Options"}>
-                  <a
-                    href="/katalog"
-                    role="menuitem"
-                    className="lunar-dropdown-item"
-                    onClick={() => setCatalogOpen(false)}
-                  >
-                    <span className="lunar-dropdown-icon">
-                      <Glasses size={15} />
-                    </span>
-                    <span>
-                      <strong>{language === "id" ? "Katalog Kacamata" : "Eyeglasses Catalog"}</strong>
-                      <small>{language === "id" ? "Frame optik & sunglasses Lunar" : "Lunar optical & sun frames"}</small>
-                    </span>
-                  </a>
-                  <a
-                    href="/softlens"
-                    role="menuitem"
-                    className="lunar-dropdown-item"
-                    onClick={() => setCatalogOpen(false)}
-                  >
-                    <span className="lunar-dropdown-icon">
-                      <Eye size={15} />
-                    </span>
-                    <span>
-                      <strong>{language === "id" ? "Katalog Softlens" : "Contact Lens Catalog"}</strong>
-                      <small>{language === "id" ? "Softlens harian & cairan perawatan" : "Daily lenses & care solutions"}</small>
-                    </span>
-                  </a>
-                </div>
-              </div>
-
-              {trailingItems.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  className="lunar-unified-link"
-                >
-                  <span>{item.label}</span>
-                </a>
-              ))}
-
-              <button
-                type="button"
-                className="lunar-unified-cta"
-                onClick={() => {
-                  setOpen(false);
-                  onBook();
-                }}
-              >
-                <span>{language === "id" ? "Jadwalkan cek mata" : "Book an eye check"}</span>
-                <ArrowUpRight size={15} />
-              </button>
-
-              {langToggle}
-            </nav>
-
-            <div className="lunar-mobile-head-actions">
-              {langToggle}
-              <button
-                type="button"
-                className="lunar-unified-burger"
-                aria-label={open ? "Tutup navigasi" : "Buka navigasi"}
-                aria-expanded={open}
-                onClick={() => setOpen((v) => !v)}
-              >
-                {open ? <X size={20} /> : <Menu size={20} />}
-              </button>
-            </div>
-          </div>
-        </header>
-
-        <div className="lunar-unified-spacer" aria-hidden="true" />
-
-        {open && (
-          <div className="lunar-mobile-drawer-wrap">
-            <div
-              className="lunar-mobile-backdrop"
-              onClick={() => setOpen(false)}
-              aria-hidden="true"
-            />
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Menu Navigasi Lunar Eyewear"
-              className="lunar-mobile-drawer"
-            >
-              <div className="lunar-mobile-drawer-head">
-                <a href="/" onClick={() => setOpen(false)} className="lunar-unified-logo">
-                  <img
-                    className="official-logo"
-                    src="/brand/lunar-logo.webp"
-                    alt="Lunar Eyewear"
-                    width="120"
-                    height="68"
-                  />
-                </a>
-                <button
-                  type="button"
-                  className="lunar-unified-burger"
-                  aria-label="Tutup menu"
-                  onClick={() => setOpen(false)}
-                >
-                  <X size={20} />
-                </button>
-              </div>
-              <nav className="lunar-mobile-drawer-nav" aria-label={language === "id" ? "Navigasi Mobile" : "Mobile Navigation"}>
-                <a
-                  href="/"
-                  onClick={() => setOpen(false)}
-                  className={"lunar-mobile-link" + (location.pathname === "/" ? " active" : "")}
-                >
-                  <span>{language === "id" ? "Beranda" : "Home"}</span>
-                </a>
-
-                <div className="lunar-mobile-accordion">
-                  <button
-                    type="button"
-                    className={"lunar-mobile-link lunar-mobile-accordion-trigger" + (mobileCatalogOpen ? " open" : "")}
-                    aria-expanded={mobileCatalogOpen}
-                    onClick={() => setMobileCatalogOpen((v) => !v)}
-                  >
-                    <span>{language === "id" ? "Katalog" : "Catalog"}</span>
-                    <ChevronDown size={16} className="lunar-mobile-caret" aria-hidden="true" />
-                  </button>
-                  {mobileCatalogOpen && (
-                    <div className="lunar-mobile-submenu">
-                      <a
-                        href="/katalog"
-                        onClick={() => setOpen(false)}
-                        className="lunar-mobile-sublink"
-                      >
-                        <Glasses size={14} aria-hidden="true" />
-                        <span>{language === "id" ? "Katalog Kacamata" : "Eyeglasses Catalog"}</span>
-                      </a>
-                      <a
-                        href="/softlens"
-                        onClick={() => setOpen(false)}
-                        className="lunar-mobile-sublink"
-                      >
-                        <Eye size={14} aria-hidden="true" />
-                        <span>{language === "id" ? "Katalog Softlens" : "Contact Lens Catalog"}</span>
-                      </a>
-                    </div>
-                  )}
-                </div>
-
-                {trailingItems.map((item) => (
-                  <a
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setOpen(false)}
-                    className="lunar-mobile-link"
-                  >
-                    <span>{item.label}</span>
-                  </a>
-                ))}
-                <div className="lunar-mobile-cta-wrap">
-                  <button
-                    type="button"
-                    className="lunar-mobile-cta"
-                    onClick={() => {
-                      setOpen(false);
-                      onBook();
-                    }}
-                  >
-                    <span>{language === "id" ? "Jadwalkan cek mata" : "Book an eye check"}</span>
-                    <ArrowUpRight size={16} />
-                  </button>
-                </div>
-              </nav>
-            </div>
-          </div>
-        )}
-      </>
-    );
+  if (location.pathname !== "/design-lab") {
+    return <LunarHeader language={language} setLanguage={setLanguage} pathname={location.pathname}
+      tryOn={!!content.tryOn} photobooth={!!content.photobooth} onBook={onBook} />;
   }
 
   const navItems: [string, string][] = [
@@ -534,63 +281,38 @@ export function Products({ onProduct }: Pick<Actions, "onProduct">) {
   );
 }
 export function Story() {
-  const { tr } = useLanguage();
+  const { tr, language } = useLanguage();
   const isLab = location.pathname === "/design-lab";
+  const en = language === "en";
 
   if (!isLab) {
     return (
       <section className="story section story-editorial" id="story">
-        <div className="story-parallax-stage" aria-label={tr("Lunar Eyewear signature frames")}>
-          <div className="story-orb-glow" data-story-layer="glow" aria-hidden="true" />
-          <div className="story-orb-ring" data-story-layer="ring" aria-hidden="true" />
-
-          <img
-            className="story-frame-back"
-            data-story-layer="back"
-            src="/images/story/cateye-cutout.webp"
-            alt={tr("Cat-Eye Pastel frame cutout")}
-            width="860"
-            height="311"
-            loading="lazy"
-            decoding="async"
-          />
-          <img
-            className="story-frame-front"
-            data-story-layer="front"
-            src="/images/story/aviator-cutout.webp"
-            alt={tr("Aviator Silver frame cutout")}
-            width="960"
-            height="353"
-            loading="lazy"
-            decoding="async"
-          />
-          <div className="story-frame-shadow" data-story-layer="shadow" aria-hidden="true" />
-        </div>
-
         <div className="story-copy">
-          <h2>
-            {tr("Good design. ")}
-            <br />
-            {tr("A personal point of view. ")}
+          <h2>{en ? "Good design." : "Desain bermakna."}<br />
+            {en ? "A personal point of view." : "Perspektif yang personal."}
           </h2>
           <p>
-            {tr(
-              "Kacamata bukan sekadar cara melihat. Ia adalah bagian dari cara kamu mengekspresikan diri. ",
-            )}
+            {en
+              ? "The curve of a rim, the weight of a frame, the way it sits on your nose. Take your time at Lunar to find the pair that feels like you."
+              : "Dari lekuk bingkai, bobotnya, sampai rasanya saat bertumpu di hidung. Di Lunar, kamu bisa mencoba satu per satu hingga menemukan yang terasa pas."}
           </p>
           <p>
-            {tr(
-              "Di Lunar, kami merancang pengalaman memilih frame yang lebih personal, tenang, dan penuh pertimbangan. Melayani seluruh Indonesia hingga pengiriman mancanegara. ",
-            )}
+            {en
+              ? "Visit our store in Tegal or order for delivery across Indonesia and overseas."
+              : "Kunjungi toko kami di Tegal atau pesan untuk pengiriman ke seluruh Indonesia dan mancanegara."}
           </p>
           <span className="story-meta-since">
-            {tr("Since February 2025")} · Lunar Eyewear
+            {en ? "Since February 2025" : "Sejak Februari 2025"} · Lunar Eyewear
           </span>
           <a href="#visit" className="button stroke-cta story-cta-btn">
-            <span>{tr("Get to know Lunar ")}</span>
+            <span>{en ? "Visit Lunar" : "Kunjungi Lunar"}</span>
             <ArrowUpRight size={17} />
           </a>
         </div>
+        <div className="story-campaign"><img className="story-portrait" src="/images/lookbook/amanda-02.webp"
+          alt={en ? "Amanda wearing Lunar optical frames" : "Amanda memakai bingkai optik Lunar"}
+          width="720" height="900" loading="lazy" decoding="async" /></div>
       </section>
     );
   }
