@@ -79,13 +79,13 @@ function MoonShadow({ phase }: { phase: number }) {
 
 function Portrait({ card }: { card: (typeof orbitCards)[number] }) {
   const { portrait } = card;
-  const model = portrait.includes("amanda-");
+  const vertical = portrait.includes("amanda-") || portrait === "atelier/lunar-crew";
   const { language } = useLanguage();
   return (
     <img
       src={`/images/${portrait.includes("/") ? portrait : "gallery/" + portrait}.webp`}
-      width={model ? 720 : portrait.startsWith("atelier/") ? 1080 : 640}
-      height={model ? 900 : portrait.startsWith("atelier/") ? 810 : 854}
+      width={vertical ? 720 : portrait.startsWith("atelier/") ? 1080 : 640}
+      height={vertical ? 900 : portrait.startsWith("atelier/") ? 810 : 854}
       loading="lazy"
       decoding="async"
       draggable={false}

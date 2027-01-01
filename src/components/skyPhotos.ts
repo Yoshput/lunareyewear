@@ -110,10 +110,10 @@ export const orbitCards = [
   cards[0],
   cards[3],
   {
-    portrait: "lookbook/amanda-01",
-    href: "/katalog",
-    id: ["Gaya Amanda", "Bingkai ringan"],
-    en: ["Amanda's look", "Lightweight frames"],
+    portrait: "atelier/lunar-crew",
+    href: "#booking",
+    id: ["Tim Lunar", "Siap melayani"],
+    en: ["Lunar Crew", "Here to help"],
   },
   cards[2],
   {

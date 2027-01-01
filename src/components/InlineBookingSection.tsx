@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowUpRight, Check, Calendar, Clock, ChevronDown } from "lucide-react";
 import { useLanguage } from "../i18n/context";
@@ -12,6 +12,27 @@ export default function InlineBookingSection() {
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [crewVisible, setCrewVisible] = useState(false);
+  const crewRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = crewRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setCrewVisible(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setCrewVisible(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.12 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const [summary, setSummary] = useState({
     name: "",
     phone: "",
@@ -96,40 +117,56 @@ export default function InlineBookingSection() {
     <section id="booking" className="inline-booking section">
       <div className="inline-booking-grid">
         <div className="inline-booking-copy">
-          <h2>
-            {isEn ? "Book your eye check." : "Jadwalkan cek mata."}
-          </h2>
-          <p>
-            {isEn
-              ? "Short form, no long queue. Our optical team prepares your session right away."
-              : "Isi data singkat tanpa antre lama. Tim optik langsung menyiapkan sesi pemeriksaanmu."}
-          </p>
-          <div className="inline-booking-perks">
-            <div>
-              <Calendar size={14} />
-              <span>
-                {isEn
-                  ? "Computerized refraction check"
-                  : "Pemeriksaan refraksi komputerisasi"}
-              </span>
-            </div>
-            <div>
-              <Clock size={14} />
-              <span>
-                {isEn
-                  ? "Home Service also available"
-                  : "Tersedia juga layanan Home Service"}
-              </span>
-            </div>
-          </div>
-          <a href="/home-service" className="button stroke-cta inline-hs-btn inline-hs-desktop">
-            <span>
+          <div className="inline-booking-copy-top">
+            <h2>
+              {isEn ? "Book your eye check." : "Jadwalkan cek mata."}
+            </h2>
+            <p>
               {isEn
-                ? "Need an eye check at home? Home Service"
-                : "Butuh cek mata di rumah? Home Service"}
-            </span>
-            <ArrowUpRight size={15} />
-          </a>
+                ? "Short form, no long queue. Our optical team prepares your session right away."
+                : "Isi data singkat tanpa antre lama. Tim optik langsung menyiapkan sesi pemeriksaanmu."}
+            </p>
+            <div className="inline-booking-perks">
+              <div>
+                <Calendar size={14} />
+                <span>
+                  {isEn
+                    ? "Computerized refraction check"
+                    : "Pemeriksaan refraksi komputerisasi"}
+                </span>
+              </div>
+              <div>
+                <Clock size={14} />
+                <span>
+                  {isEn
+                    ? "Home Service also available"
+                    : "Tersedia juga layanan Home Service"}
+                </span>
+              </div>
+            </div>
+            <a href="/home-service" className="button stroke-cta inline-hs-btn inline-hs-desktop">
+              <span>
+                {isEn
+                  ? "Need an eye check at home? Home Service"
+                  : "Butuh cek mata di rumah? Home Service"}
+              </span>
+              <ArrowUpRight size={15} />
+            </a>
+          </div>
+          <div
+            ref={crewRef}
+            className={`inline-booking-crew${crewVisible ? " is-visible" : ""}`}
+          >
+            <img
+              src="/images/atelier/lunar-crew-cutout.webp"
+              alt={isEn ? "Lunar Eyewear optical team welcoming visitors" : "Tim optik Lunar Eyewear menyambut pengunjung"}
+              width="760"
+              height="1003"
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+            />
+          </div>
         </div>
 
         <div className="inline-booking-card">

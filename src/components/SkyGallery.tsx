@@ -15,25 +15,7 @@ export default function SkyGallery() {
   const section = useRef<HTMLElement>(null);
   const [mode, setMode] = useState(galleryPreview ? preview : 1);
   const mosaic = mode === 5;
-  const showPicker =
-    galleryPreview ||
-    ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const focusGallery = useRef(galleryPreview);
-  const description = en
-    ? [
-        "Choose a moon phase to discover a different side of Lunar.",
-        "Explore Lunar in motion. Swipe to change the view.",
-        "Choose a photo to see it in focus.",
-        "Explore one detail at a time.",
-        "Scroll to explore Lunar Eyewear spaces and looks.",
-      ]
-    : [
-        "Pilih fase bulan untuk melihat sisi lain Lunar.",
-        "Ikuti perjalanan di Lunar atau geser untuk memilih foto.",
-        "Pilih foto untuk melihatnya lebih dekat.",
-        "Jelajahi setiap detail, satu per satu.",
-        "Gulir untuk menjelajahi ruang kurasi dan gaya Lunar Eyewear.",
-      ];
   function select(next: number) {
     const url = new URL(location.href);
     url.searchParams.set("gallery", String(next));
@@ -222,25 +204,22 @@ export default function SkyGallery() {
               ? "A new perspective, brought closer."
               : "Perspektif baru, terasa nyata."}
           </h2>
-          {showPicker ? (
-            <div
-              className="gallery-picker"
-              role="group"
-              aria-label={en ? "Gallery concepts" : "Konsep galeri"}
-            >
-              {concepts.map((name, i) => (
-                <button
-                  key={name}
-                  aria-pressed={mode === i + 1}
-                  onClick={() => select(i + 1)}
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p>{description[mode - 1]}</p>
-          )}
+          <div
+            className="gallery-picker"
+            role="group"
+            aria-label={en ? "Gallery concepts" : "Konsep galeri"}
+          >
+            {concepts.map((name, i) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={mode === i + 1}
+                onClick={() => select(i + 1)}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
         </div>
         {mode === 6 ? (
           <MuseumGallery en={en} />

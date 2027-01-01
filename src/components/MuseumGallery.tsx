@@ -14,7 +14,7 @@ const exhibits = [
   ["lookbook/amanda-05", "Bingkai pilihan", "Selected frames"],
   ["atelier/display-flatlay", "Koleksi optik", "Optical collection"],
   ["atelier/display-sunglasses", "Kacamata hitam", "Sunglasses"],
-  ["lookbook/amanda-04", "Ekspresi", "Expression"],
+  ["atelier/lunar-crew", "Tim Lunar", "Lunar Crew"],
   ["lookbook/amanda-02", "Wajah Lunar", "Face of Lunar"],
 ];
 
